@@ -4,9 +4,10 @@ Telemax — проект приложения для Android, которое п�
 
 > Telemax — независимый неофициальный проект. Он не связан с Telegram или MAX и не одобрен этими сервисами.
 
-[![Скачать последнюю версию APK для Android](https://img.shields.io/badge/СКАЧАТЬ-APK%20ДЛЯ%20ANDROID-2ea44f?style=for-the-badge&logo=android)](https://github.com/sargaross/Telemax/releases/latest/download/Telemax.apk)
+[![Скачать последнюю версию для Android](https://img.shields.io/badge/СКАЧАТЬ-ANDROID-2ea44f?style=for-the-badge&logo=android)](https://github.com/sargaross/Telemax/releases/latest/download/Telemax.apk)
+![Версия для iOS скоро](https://img.shields.io/badge/СКОРО-iOS-777777?style=for-the-badge&logo=apple)
 
-**[Скачать последнюю доступную версию для Android](https://github.com/sargaross/Telemax/releases/latest/download/Telemax.apk)** · [Все выпуски](https://github.com/sargaross/Telemax/releases)
+**[Скачать последнюю версию Telemax для Android](https://github.com/sargaross/Telemax/releases/latest/download/Telemax.apk)** · [Все выпуски](https://github.com/sargaross/Telemax/releases)
 
 ## Текущее состояние
 
@@ -68,6 +69,10 @@ GitHub Actions запускает сборку при изменениях в о
 - **Telemax Modern** (`android-unified/`) — отдельное нативное приложение с единым списком входящих сообщений, поиском, метками источника и фильтрами. Его можно установить одновременно с Classic. Внутренний идентификатор Android-пакета пока сохранён как `app.telemax.unified`, чтобы не ломать совместимость уже собранных версий. Modern пока находится на стадии прототипа: реальные подключения учётных записей и отправка сообщений не подключены.
 
 Для каждой версии настроена отдельная сборка Android и отдельный APK-артефакт.
+
+## Версия для iOS
+
+Подготовка версии Telemax для iOS запланирована на будущее. Сборка для iPhone пока недоступна; кнопка iOS выше служит обозначением планируемой платформы.
 
 ## Структура репозитория
 
