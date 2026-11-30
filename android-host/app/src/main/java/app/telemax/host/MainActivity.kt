@@ -82,8 +82,8 @@ class MainActivity : Activity() {
         buildLayout()
         telegramView = createServiceView(Service.TELEGRAM)
         maxView = createServiceView(Service.MAX)
-        content.addView(telegramView, matchParent())
-        content.addView(maxView, matchParent())
+        content.addView(telegramView, webViewLayoutParams())
+        content.addView(maxView, webViewLayoutParams())
         navBar.bringToFront()
         select(if (intent.getStringExtra(MessengerNotificationListener.EXTRA_SOURCE) == MessengerNotificationListener.SOURCE_MAX) Service.MAX else Service.TELEGRAM)
         installNavAutoHide()
@@ -699,6 +699,7 @@ class MainActivity : Activity() {
         navHidden = false
         navBar.visibility = View.VISIBLE
         navBar.layoutParams = navBar.layoutParams.apply { height = dp(62) }
+        updateWebViewBottomInset(dp(76))
         navBar.alpha = 0f
         navBar.translationY = dp(18).toFloat()
         navBar.animate().cancel()
@@ -714,12 +715,31 @@ class MainActivity : Activity() {
                 if (navHidden) {
                     navBar.visibility = View.GONE
                     navBar.layoutParams = navBar.layoutParams.apply { height = 0 }
+                    updateWebViewBottomInset(0)
                 }
             }.start()
     }
 
     private fun currentWebView(): WebView =
         if (active == Service.TELEGRAM) telegramView else maxView
+
+    private fun webViewLayoutParams() = FrameLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.MATCH_PARENT
+    ).apply {
+        bottomMargin = dp(76)
+    }
+
+    private fun updateWebViewBottomInset(inset: Int) {
+        if (!::telegramView.isInitialized || !::maxView.isInitialized) return
+        listOf(telegramView, maxView).forEach { webView ->
+            val params = webView.layoutParams as? FrameLayout.LayoutParams ?: return@forEach
+            if (params.bottomMargin != inset) {
+                params.bottomMargin = inset
+                webView.layoutParams = params
+            }
+        }
+    }
 
     private fun matchParent() = FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT,
