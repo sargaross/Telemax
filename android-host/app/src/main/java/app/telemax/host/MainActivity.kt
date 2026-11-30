@@ -60,6 +60,7 @@ class MainActivity : Activity() {
     private var navHidden = false
     private var navSuppressedByComposer = false
     private var navSuppressedByMediaViewer = false
+    private var navSuppressedByChat = false
     private var imeVisible = false
     private var navHideTask: Runnable? = null
     private var navRevealTask: Runnable? = null
@@ -223,7 +224,7 @@ class MainActivity : Activity() {
         val navParams = FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(62), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
         ).apply {
-            setMargins(dp(18), dp(5), dp(18), dp(9))
+            setMargins(dp(18), dp(5), dp(18), dp(76))
         }
         content.addView(navBar, navParams)
         setContentView(root)
@@ -397,6 +398,7 @@ class MainActivity : Activity() {
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
                     installComposerDetection(view)
+                    installChatViewDetection(view, service)
                     installMediaViewerDetection(view, service)
                 }
 
@@ -583,6 +585,7 @@ class MainActivity : Activity() {
     private fun select(service: Service, animate: Boolean = false) {
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         navSuppressedByMediaViewer = false
+        navSuppressedByChat = false
         navSuppressedByComposer = false
         if (::telegramView.isInitialized) {
             telegramView.evaluateJavascript("window.__telemaxResetComposer && window.__telemaxResetComposer()", null)
@@ -717,6 +720,21 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun chatViewChanged(visible: Boolean, serviceName: String) {
+            runOnUiThread {
+                if (serviceName != active.name) return@runOnUiThread
+                navSuppressedByChat = visible
+                if (visible) {
+                    navRevealTask?.let(uiHandler::removeCallbacks)
+                    navRevealTask = null
+                    hideNavBar()
+                } else if (!navSuppressedByComposer && !navSuppressedByMediaViewer && !imeVisible) {
+                    revealNavBar()
+                }
+            }
+        }
+
+        @JavascriptInterface
         fun composerActive() {
             runOnUiThread {
                 navRevealTask?.let(uiHandler::removeCallbacks)
@@ -752,7 +770,7 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun browsingInteraction() {
             runOnUiThread {
-                if (imeVisible || navSuppressedByMediaViewer) return@runOnUiThread
+                if (imeVisible || navSuppressedByMediaViewer || navSuppressedByChat) return@runOnUiThread
                 navSuppressedByComposer = false
                 revealNavBar()
             }
@@ -855,6 +873,58 @@ class MainActivity : Activity() {
     }
 
 
+    private fun installChatViewDetection(view: WebView, service: Service) {
+        val script = """
+            (function() {
+              if (window.__telemaxChatViewDetection) return;
+              window.__telemaxChatViewDetection = true;
+              var bridge = window.TelemaxNav;
+              var lastState = null;
+              var timer = null;
+              function visible(el) {
+                if (!el || !el.getClientRects().length) return false;
+                var s = getComputedStyle(el);
+                return s.display !== 'none' && s.visibility !== 'hidden' && Number(s.opacity) > 0.02;
+              }
+              function chatOpen() {
+                var path = (location.pathname + location.hash).toLowerCase();
+                if (/(^|[\/#])(chat|conversation|messages?)([\/?#]|$)/.test(path)) return true;
+                var editor = Array.from(document.querySelectorAll(
+                  'textarea, [contenteditable="true"], [role="textbox"]'
+                )).some(visible);
+                if (!editor) return false;
+                var pane = document.querySelector(
+                  '[data-testid*="message-list"], [data-testid*="chat-view"], ' +
+                  '[class*="messages-container"], [class*="message-list"], ' +
+                  '[class*="message-history"], [class*="chat-view"], ' +
+                  '[class*="conversation-view"], [class*="bubbles"], ' +
+                  '[class*="chat-info"], [class*="chat-header"]'
+                );
+                return visible(pane);
+              }
+              function check() {
+                var state = chatOpen();
+                if (state !== lastState) {
+                  lastState = state;
+                  if (bridge) bridge.chatViewChanged(state, '__SERVICE_NAME__');
+                }
+              }
+              window.addEventListener('hashchange', check, true);
+              window.addEventListener('popstate', check, true);
+              window.addEventListener('resize', check, true);
+              new MutationObserver(function() {
+                clearTimeout(timer);
+                timer = setTimeout(check, 180);
+              }).observe(document.documentElement, {
+                subtree:true, childList:true, attributes:true,
+                attributeFilter:['class','style','aria-hidden','data-testid']
+              });
+              check();
+            })();
+        """.trimIndent().replace("__SERVICE_NAME__", service.name)
+        view.evaluateJavascript(script, null)
+    }
+
     private fun installMediaViewerDetection(view: WebView, service: Service) {
         val script = """
             (function() {
@@ -918,7 +988,7 @@ class MainActivity : Activity() {
     }
 
     private fun revealNavBar() {
-        if (navSuppressedByComposer || navSuppressedByMediaViewer) return
+        if (navSuppressedByComposer || navSuppressedByMediaViewer || navSuppressedByChat) return
         navHideTask?.let(uiHandler::removeCallbacks)
         navHideTask = null
         if (!navHidden) {
