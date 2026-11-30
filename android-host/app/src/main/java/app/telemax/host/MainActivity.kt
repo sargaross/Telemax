@@ -174,18 +174,22 @@ class MainActivity : Activity() {
         navBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(5), dp(5), dp(5), dp(5))
-            background = roundedDrawable(navBackground, dp(19))
-            elevation = dp(6).toFloat()
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+            background = GradientDrawable().apply {
+                setColor(if (darkTheme) Color.argb(226, 18, 29, 45) else Color.argb(226, 255, 255, 255))
+                cornerRadius = dp(25).toFloat()
+                setStroke(dp(1), if (darkTheme) Color.argb(95, 155, 190, 225) else Color.argb(150, 255, 255, 255))
+            }
+            elevation = dp(10).toFloat()
         }
         telegramTab = createNavTab(Service.TELEGRAM)
         maxTab = createNavTab(Service.MAX)
-        navBar.addView(telegramTab, LinearLayout.LayoutParams(0, dp(44), 1f))
-        navBar.addView(maxTab, LinearLayout.LayoutParams(0, dp(44), 1f))
+        navBar.addView(telegramTab, LinearLayout.LayoutParams(0, dp(48), 1f))
+        navBar.addView(maxTab, LinearLayout.LayoutParams(0, dp(48), 1f))
         val navParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(54)
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(62)
         ).apply {
-            setMargins(dp(22), dp(4), dp(22), dp(7))
+            setMargins(dp(18), dp(5), dp(18), dp(9))
         }
         root.addView(navBar, navParams)
         setContentView(root)
@@ -492,7 +496,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             isClickable = true
             isFocusable = true
-            setPadding(dp(10), 0, dp(10), 0)
+            setPadding(dp(8), 0, dp(8), 0)
             foreground = RippleDrawable(
                 android.content.res.ColorStateList.valueOf(
                     if (darkTheme) Color.argb(55, 190, 220, 255) else Color.argb(35, 40, 100, 160)
@@ -503,11 +507,12 @@ class MainActivity : Activity() {
         }
         val icon = TextView(this).apply {
             text = if (service == Service.TELEGRAM) "➤" else "M"
-            textSize = if (service == Service.TELEGRAM) 23f else 20f
+            textSize = if (service == Service.TELEGRAM) 22f else 19f
             typeface = Typeface.create("sans-serif-rounded", Typeface.BOLD)
             gravity = Gravity.CENTER
             includeFontPadding = false
             rotation = if (service == Service.TELEGRAM) -35f else 0f
+            background = roundedDrawable(Color.TRANSPARENT, dp(16))
         }
         val label = TextView(this).apply {
             text = service.title
@@ -517,7 +522,7 @@ class MainActivity : Activity() {
             includeFontPadding = false
             setPadding(dp(8), 0, 0, 0)
         }
-        tab.addView(icon, LinearLayout.LayoutParams(dp(26), dp(30)))
+        tab.addView(icon, LinearLayout.LayoutParams(dp(30), dp(32)))
         tab.addView(label, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
@@ -537,14 +542,22 @@ class MainActivity : Activity() {
     }
 
     private fun updateTab(tab: LinearLayout, selected: Boolean) {
-        tab.background = roundedDrawable(if (selected) selectedColor else Color.TRANSPARENT, dp(17))
+        tab.background = if (selected) GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(Color.rgb(38, 164, 232), Color.rgb(91, 91, 224))
+        ).apply {
+            cornerRadius = dp(19).toFloat()
+        } else roundedDrawable(Color.TRANSPARENT, dp(19))
         val children = tab.tag as? List<*> ?: return
         val icon = children.getOrNull(0) as? TextView ?: return
         val label = children.getOrNull(1) as? TextView ?: return
-        val activeText = if (darkTheme) Color.WHITE else Color.rgb(20, 86, 145)
-        icon.setTextColor(if (selected) activeText else mutedText)
-        label.setTextColor(if (selected) activeText else mutedText)
-        tab.alpha = if (selected) 1f else 0.82f
+        icon.setTextColor(if (selected) Color.WHITE else mutedText)
+        icon.background = roundedDrawable(
+            if (selected) Color.argb(42, 255, 255, 255) else Color.TRANSPARENT,
+            dp(16)
+        )
+        label.setTextColor(if (selected) Color.WHITE else mutedText)
+        tab.alpha = if (selected) 1f else 0.88f
         tab.animate().cancel()
         tab.animate().scaleX(if (selected) 1f else 0.98f).scaleY(if (selected) 1f else 0.98f)
             .setDuration(180).start()
@@ -684,7 +697,7 @@ class MainActivity : Activity() {
         }
         navHidden = false
         navBar.visibility = View.VISIBLE
-        navBar.layoutParams = navBar.layoutParams.apply { height = dp(54) }
+        navBar.layoutParams = navBar.layoutParams.apply { height = dp(62) }
         navBar.alpha = 0f
         navBar.translationY = dp(18).toFloat()
         navBar.animate().cancel()
