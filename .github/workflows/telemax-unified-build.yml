@@ -7,7 +7,7 @@ on:
       - "android-unified/**"
       - ".github/workflows/telemax-unified-build.yml"
   pull_request:
-    branches: [master]
+    branches: [sandbox]
     paths:
       - "android-unified/**"
       - ".github/workflows/telemax-unified-build.yml"
