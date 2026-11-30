@@ -24,4 +24,4 @@ Telemax is an Android app shell that brings Telegram Web and MAX Web together in
 
 ## Install
 
-Download `Telemax-1.0.0.apk` from the Assets section below and install it on your Android device. If Android blocks installation, allow installs for the browser or file manager used to open the APK.
+Download `Telemax.apk` from the Assets section below and install it on your Android device. If Android blocks installation, allow installs for the browser or file manager used to open the APK.
