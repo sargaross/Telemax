@@ -1,116 +1,126 @@
 # Telemax
 
-Telemax is an **Android phone app project** focused on quick switching between Telegram and MAX from one interface.
+Telemax — проект приложения для Android, которое позволяет быстро переключаться между Telegram и MAX в одном интерфейсе.
 
-> Telemax is an independent, unofficial project. It is not affiliated with Telegram or MAX.
+> Telemax — независимый неофициальный проект. Он не связан с Telegram или MAX и не одобрен этими сервисами.
 
-[![Download latest Android APK](https://img.shields.io/badge/СКАЧАТЬ-APK%20ДЛЯ%20ANDROID-2ea44f?style=for-the-badge&logo=android)](https://github.com/sargaross/Telemax/releases/latest/download/Telemax.apk)
+[![Скачать последнюю версию APK для Android](https://img.shields.io/badge/СКАЧАТЬ-APK%20ДЛЯ%20ANDROID-2ea44f?style=for-the-badge&logo=android)](https://github.com/sargaross/Telemax/releases/latest/download/Telemax.apk)
 
-**[Скачать последнюю доступную версию для Android](https://github.com/sargaross/Telemax/releases/latest/download/Telemax.apk)** · [Все релизы](https://github.com/sargaross/Telemax/releases)
+**[Скачать последнюю доступную версию для Android](https://github.com/sargaross/Telemax/releases/latest/download/Telemax.apk)** · [Все выпуски](https://github.com/sargaross/Telemax/releases)
 
-## Current status
+## Текущее состояние
 
-**Status:** early development.
+**Статус:** ранняя стадия разработки.
 
-The repository currently contains an Android host-app scaffold. It opens the official Telegram Web and MAX Web clients in separate Android WebView instances.
+В репозитории есть оболочка приложения для Android. Она открывает официальные веб-версии Telegram и MAX в отдельных экземплярах Android WebView.
 
-Implemented in the current scaffold:
-- Kotlin Android application in `android-host/`.
-- Two top-level tabs: Telegram and MAX.
-- Separate WebView instances for the two services.
-- Basic domain checks and external-link handoff.
-- Android notification mirroring from the installed Telegram and MAX apps through an explicitly enabled notification listener.
-- Android-only GitHub Actions workflow for building a debug APK on `master`.
+Уже реализовано:
+- Приложение для Android на Kotlin в каталоге `android-host/`.
+- Две основные вкладки: Telegram и MAX.
+- Отдельный экземпляр WebView для каждого сервиса.
+- Базовая проверка доменов и открытие внешних ссылок во внешнем браузере.
+- Копирование уведомлений установленных приложений Telegram и MAX средствами Android после явного предоставления доступа к уведомлениям.
+- Сборка отладочного APK через GitHub Actions при изменениях в ветке `master`.
 
-Not ready yet:
-- Physical-device validation of the latest notification changes.
-- Full file upload/download support, native calls and deep links.
-- Native Telegram or MAX account integration.
-- Real cross-messenger message forwarding.
+Пока не реализовано или требует проверки:
+- Проверка последних изменений с уведомлениями на физическом устройстве.
+- Полноценная загрузка и скачивание файлов, нативные вызовы и глубокие ссылки.
+- Нативное подключение учётных записей Telegram или MAX.
+- Реальная пересылка сообщений между мессенджерами.
 
-The current app is a WebView host, not a native replacement for either messenger. Background notification mirroring listens to the separate native Telegram/MAX apps installed on the phone; it does not provide push delivery from the embedded Web clients.
+Текущая версия — оболочка для веб-версий, а не нативная замена мессенджеров. Копирование уведомлений работает с отдельными нативными приложениями Telegram и MAX, установленными на телефоне. Оно не обеспечивает push-уведомления от встроенных веб-версий.
 
-## Get started
+## Начало работы
 
-### Requirements
+### Требования
 
-- Android Studio with Android SDK 36.
-- JDK 17 or newer.
-- Android phone or emulator running Android 8.0 (API 26) or newer.
+- Android Studio и Android SDK 36.
+- JDK 17 или новее.
+- Телефон или эмулятор с Android 8.0 (API 26) или новее.
 
-### Open and build
+### Открытие и сборка
 
-1. Clone this repository.
-2. Open the `android-host/` directory in Android Studio.
-3. Allow Android Studio to sync the Gradle project.
-4. Select the `app` run configuration.
-5. Connect an Android phone with USB debugging enabled, or start an emulator.
-6. Press **Run**.
+1. Склонируйте этот репозиторий.
+2. Откройте каталог `android-host/` в Android Studio.
+3. Дождитесь синхронизации проекта Gradle.
+4. Выберите конфигурацию запуска `app`.
+5. Подключите телефон с включённой отладкой по USB или запустите эмулятор.
+6. Нажмите **Run (Запустить)**.
 
-To build a debug APK from a terminal with Gradle 8.13 installed:
+Чтобы собрать отладочный APK из терминала при установленном Gradle 8.13:
 
 ```bash
 cd android-host
 gradle :app:assembleDebug
 ```
 
-The APK output path is:
+Готовый APK появится здесь:
 
 ```
 android-host/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The GitHub Actions workflow runs for relevant changes on `master` and pull requests targeting `master`. After a successful run, download the `telemax-android-debug-apk` artifact from that workflow run.
+GitHub Actions запускает сборку при изменениях в относящихся к приложению файлах ветки `master` и при pull request в `master`. После успешного запуска скачайте артефакт `telemax-android-debug-apk` со страницы соответствующего запуска.
 
-## Two Android variants\n\n- **Telemax Classic** (`android-host/`) remains the original two-service WebView app with horizontal swipe switching. Its source and build workflow are kept separate from Unified.\n- **Telemax Unified** (`android-unified/`) is a separate native Android app with one combined inbox UI, search, source labels and filters. It has a distinct application ID (`app.telemax.unified`) and can be installed alongside Classic. The current Unified build is a sample-data prototype; real account integrations and sending are not connected.\n\nEach variant has its own Android build workflow and APK artifact.\n\n## Repository layout
+## Две версии для Android
 
-| Path | Purpose |
+- **Telemax Classic** (`android-host/`) — исходное приложение с двумя отдельными веб-версиями и переключением между ними свайпом.
+- **Telemax Unified** (`android-unified/`) — отдельное нативное приложение с единым экраном входящих сообщений, поиском, метками источника и фильтрами. У него собственный идентификатор приложения (`app.telemax.unified`), поэтому его можно установить одновременно с Classic. Текущая версия Unified — прототип с демонстрационными данными; реальные подключения учётных записей и отправка сообщений пока не подключены.
+
+Для каждой версии настроена отдельная сборка Android и отдельный APK-артефакт.
+
+## Структура репозитория
+
+| Каталог или файл | Назначение |
 |---|---|
-| `android-host/` | Telemax Classic: standalone Kotlin Android application |\n| `android-unified/` | Telemax Unified: separate native Android application |
-| `telemax-prototype/` | Browser-based UI prototype for layout and interaction review |
-| `docs/PRODUCT_DIRECTION.md` | Product scope and implementation decisions |
-| `docs/PLATFORM_ARCHITECTURE.md` | Android architecture and validation requirements |
-| `docs/RESEARCH_MAX_INTEGRATION.md` | MAX API, protocol and licensing research |
-| `TMessagesProj/` and related upstream directories | Telegram Android source inherited from the upstream repository |
+| `android-host/` | Telemax Classic — отдельное приложение Android на Kotlin |
+| `android-unified/` | Telemax Unified — отдельное нативное приложение Android |
+| `telemax-prototype/` | Прототип интерфейса в браузере для проверки компоновки и взаимодействий |
+| `docs/PRODUCT_DIRECTION.md` | Направление развития и продуктовые решения |
+| `docs/PLATFORM_ARCHITECTURE.md` | Архитектура Android-приложения и требования к проверке |
+| `docs/RESEARCH_MAX_INTEGRATION.md` | Исследование API, протокола и лицензирования MAX |
+| `TMessagesProj/` и связанные каталоги | Исходный код Telegram для Android, полученный из внешнего репозитория |
 
-The Telemax host app is currently a separate Gradle project under `android-host/`; it is not yet merged into the upstream Telegram application.
+Приложение Telemax пока представляет собой отдельный проект Gradle в каталоге `android-host/`; оно ещё не объединено с исходным приложением Telegram.
 
-## Product direction
+## Направление развития
 
-- Android phones only. No Windows, macOS, Linux or desktop app is planned.
-- Keep Telegram and MAX in separate sessions.
-- Make switching between the two services immediate.
-- Keep forwarding manual and require user confirmation.
-- Do not claim that a message was delivered unless a supported integration confirms it.
+- Только телефоны Android. Версии для Windows, macOS, Linux и настольных компьютеров не планируются.
+- Telegram и MAX должны работать в отдельных сеансах.
+- Переключение между сервисами должно быть быстрым.
+- Пересылка сообщений должна выполняться вручную и только после подтверждения пользователя.
+- Нельзя сообщать об успешной доставке, пока её не подтвердит поддерживаемая интеграция.
 
-## Important integration limitations
+## Важные ограничения интеграции
 
-Telegram and MAX do not provide equivalent public integration paths. Telegram offers a documented API for third-party clients subject to its requirements. MAX's public Bot API is bot-oriented and does not provide general access to a user's personal inbox.
+Telegram и MAX предоставляют разные возможности для сторонних разработчиков. У Telegram есть документированный API для сторонних клиентов с соответствующими требованиями. Публичный Bot API MAX предназначен для ботов и не даёт общего доступа к личному почтовому ящику пользователя.
 
-For this reason, cross-service forwarding is not implemented. Reverse-engineered MAX protocol code is not included in this repository. See [MAX integration research](docs/RESEARCH_MAX_INTEGRATION.md).
+Поэтому пересылка между сервисами пока не реализована. Код MAX, полученный обратной разработкой протокола, в этот репозиторий не включён. Подробности — в документе [Исследование интеграции с MAX](docs/RESEARCH_MAX_INTEGRATION.md).
 
-## Security
+## Безопасность
 
-- Authentication takes place on the official service pages.
-- Telemax must not collect passwords, one-time codes, cookies or access tokens.
-- Do not add a JavaScript bridge to remote messenger pages.
-- Keep service sessions isolated.
-- Add permissions only for a tested, user-initiated feature.
+- Вход в учётные записи выполняется на официальных страницах сервисов.
+- Telemax не должен собирать пароли, одноразовые коды, cookie-файлы или токены доступа.
+- Не добавляйте JavaScript-мост к удалённым страницам мессенджеров.
+- Сеансы сервисов должны оставаться изолированными.
+- Добавляйте разрешения Android только для проверенной функции, которую явно запускает пользователь.
 
-## Licensing
+## Лицензирование
 
-- Original Telemax-authored materials are proprietary and are covered by [LICENSE-TELEMAX](LICENSE-TELEMAX). No copying, modification, redistribution, sublicensing or commercial use is permitted without prior written permission, except where mandatory law provides otherwise.
-- The repository-level [LICENSE](LICENSE) is the upstream GNU GPL-2.0 license and applies to the Telegram-derived source where applicable. Telegram-derived files and other third-party materials are not relicensed by LICENSE-TELEMAX.
-- Check the license notices in individual files and upstream directories before reusing any code.
+- Собственные материалы Telemax являются проприетарными и регулируются лицензией [LICENSE-TELEMAX](LICENSE-TELEMAX). Копирование, изменение, распространение, сублицензирование и коммерческое использование без предварительного письменного разрешения не допускаются, кроме случаев, когда иное прямо предусмотрено применимым законодательством.
+- Корневая лицензия [LICENSE](LICENSE) — GNU GPL-2.0 от исходного проекта. Она применяется к унаследованному от Telegram коду в соответствующих случаях. Лицензия LICENSE-TELEMAX не меняет условия лицензирования кода Telegram и других сторонних материалов.
+- Перед повторным использованием кода проверяйте уведомления о лицензии в конкретных файлах и каталогах исходного проекта.
 
-The first public preview is published as the GitHub pre-release [Telemax 0.1.0](https://github.com/sargaross/Telemax/releases/tag/v0.1.0).
+Первая публичная предварительная версия опубликована как [Telemax 0.1.0](https://github.com/sargaross/Telemax/releases/tag/v0.1.0).
 
-## Development status and contributions
+## Разработка и участие
 
-The project is under active development. Treat the current implementation as an experimental scaffold, not a production-ready messenger. Test changes on a physical Android device before describing a feature as working.
+Проект активно разрабатывается. Текущую реализацию следует считать экспериментальной основой, а не готовым к промышленному использованию мессенджером. Перед тем как объявлять функцию работающей, проверяйте её на физическом устройстве Android.
 
-See [Android host instructions](android-host/README.md) and [platform architecture](docs/PLATFORM_ARCHITECTURE.md).
+См. [инструкцию по Android-приложению](android-host/README.md) и [архитектуру платформы](docs/PLATFORM_ARCHITECTURE.md).
 
-## Upstream source
+## Исходный код Telegram
 
-This repository also contains source code inherited from the [official Telegram Android repository](https://github.com/DrKLO/Telegram). Telegram's own source, build instructions and licensing requirements apply to those upstream directories. Telemax-specific development takes place in `android-host/` (Classic), `android-unified/` (Unified) and the project documentation.
+В репозитории также находится код из [официального репозитория Telegram для Android](https://github.com/DrKLO/Telegram). Для этих исходных каталогов действуют собственные условия лицензирования, инструкции по сборке и требования Telegram. Разработка самого Telemax ведётся в каталогах `android-host/` (Classic), `android-unified/` (Unified) и в документации проекта.
+
+> Примечание: исходный код Telegram и сторонних зависимостей не переводится и не изменяется в рамках локализации документации Telemax.
