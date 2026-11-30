@@ -59,7 +59,7 @@ class MainActivity : Activity() {
 
     private val pageBackground = Color.rgb(10, 16, 25)
     private val panelColor = Color.rgb(20, 30, 44)
-    private val selectedColor = Color.rgb(42, 91, 132)
+    private val selectedColor = Color.argb(172, 42, 91, 132)
     private val mutedText = Color.rgb(151, 169, 190)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -131,18 +131,18 @@ class MainActivity : Activity() {
         navBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            background = roundedDrawable(Color.rgb(17, 26, 39), dp(22))
-            elevation = dp(10).toFloat()
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+            background = roundedDrawable(Color.argb(184, 17, 26, 39), dp(19))
+            elevation = dp(6).toFloat()
         }
         telegramTab = createNavTab(Service.TELEGRAM)
         maxTab = createNavTab(Service.MAX)
-        navBar.addView(telegramTab, LinearLayout.LayoutParams(0, dp(58), 1f))
+        navBar.addView(telegramTab, LinearLayout.LayoutParams(0, dp(44), 1f))
         navBar.addView(maxTab, LinearLayout.LayoutParams(0, dp(58), 1f))
         val navParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(74)
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(54)
         ).apply {
-            setMargins(dp(16), dp(8), dp(16), dp(10))
+            setMargins(dp(22), dp(4), dp(22), dp(7))
         }
         root.addView(navBar, navParams)
         installNavDragGesture()
