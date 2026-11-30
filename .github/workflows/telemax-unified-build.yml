@@ -1,4 +1,4 @@
-name: Сборка Telemax Unified для Android
+name: Сборка Telemax Modern для Android
 
 on:
   push:
@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 jobs:
-  unified-android:
+  modern-android:
     runs-on: ubuntu-latest
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
@@ -41,13 +41,13 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
-      - name: Сборка отладочного APK Unified
+      - name: Сборка отладочного APK Modern
         working-directory: android-unified
         run: gradle :app:assembleDebug
-      - name: Загрузка отладочного APK Unified
+      - name: Загрузка отладочного APK Modern
         uses: actions/upload-artifact@v4
         with:
-          name: telemax-unified-android-debug-apk
+          name: telemax-modern-android-debug-apk
           path: android-unified/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
