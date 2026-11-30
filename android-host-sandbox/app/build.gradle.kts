@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "app.telemax.host.sandbox"
+    namespace = "app.telemax.host"
     compileSdk = 36
 
     defaultConfig {
