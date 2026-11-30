@@ -1,0 +1,35 @@
+TELEMAX PROPRIETARY LICENSE
+Version 1.0
+Copyright (c) 2026 Telemax. All rights reserved.
+
+This license applies only to original Telemax-authored materials in this
+repository, including the Android host application, Telemax prototype,
+project-specific documentation, and project-specific build/configuration
+files, except where a file contains a different license notice.
+
+NO LICENSE GRANT
+All rights are reserved. No permission or license is granted to any person
+to copy, reproduce, modify, adapt, translate, publish, distribute,
+sublicense, sell, commercially exploit, or create derivative works from
+materials covered by this license without prior express written permission
+from the copyright holder.
+
+You may view the covered materials on the repository hosting service.
+Viewing the repository does not grant any further rights. Any use beyond
+viewing requires prior written permission, unless a mandatory exception
+under applicable law applies.
+
+THIRD-PARTY MATERIALS
+This license does not apply to third-party or upstream materials. In
+particular, source code inherited from the official Telegram Android
+repository remains subject to its original license, including GNU GPL
+version 2 where applicable. Other third-party components remain subject
+to their own license terms. Nothing in this license removes or narrows
+rights granted by those third-party licenses.
+
+NO WARRANTY
+The Telemax-authored materials are provided "AS IS", without warranty of
+any kind, to the maximum extent permitted by applicable law.
+
+For permission requests, contact the copyright holder through the
+repository owner.
