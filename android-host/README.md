@@ -1,91 +1,91 @@
-# Telemax Android app
+# Telemax для Android
 
-Standalone Kotlin Android application for the Telemax phone experience.
+Отдельное приложение Android на Kotlin — версия Telemax для телефонов.
 
-## Requirements
+## Требования
 
-- Android Studio (current stable release recommended).
-- JDK 17 or newer.
+- Android Studio (рекомендуется актуальная стабильная версия).
+- JDK 17 или новее.
 - Android SDK Platform 36.
-- Android 8.0 (API 26) or newer device/emulator.
-- Gradle 8.13 if building from the command line without Android Studio.
+- Устройство или эмулятор с Android 8.0 (API 26) или новее.
+- Gradle 8.13, если сборка выполняется из командной строки без Android Studio.
 
-## Open in Android Studio
+## Открытие проекта в Android Studio
 
-1. Open Android Studio.
-2. Choose **Open** and select this `android-host/` directory (not the repository root).
-3. Wait for Gradle sync to finish.
-4. Select the `app` run configuration.
-5. Connect an Android device with USB debugging enabled, or launch an emulator.
-6. Press **Run**.
+1. Запустите Android Studio.
+2. Выберите **Open (Открыть)** и укажите каталог `android-host/` (не корень репозитория).
+3. Дождитесь завершения синхронизации Gradle.
+4. Выберите конфигурацию запуска `app`.
+5. Подключите устройство Android с включённой отладкой по USB или запустите эмулятор.
+6. Нажмите **Run (Запустить)**.
 
-## Build a debug APK
+## Сборка отладочного APK
 
-From the repository root:
+Из корневого каталога репозитория выполните:
 
 ```bash
 cd android-host
 gradle :app:assembleDebug
 ```
 
-APK output:
+Путь к APK:
 
 ```
 app/build/outputs/apk/debug/app-debug.apk
 ```
 
-You can also build from Android Studio using **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
+Также можно собрать APK в Android Studio через меню **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
 
-## Current implementation
+## Текущая реализация
 
-- Kotlin `MainActivity`.
-- Two top-level tabs: Telegram and MAX.
-- Separate WebView instances for `https://web.telegram.org/` and `https://web.max.ru/`.
-- JavaScript and DOM storage enabled for the official web clients.
-- No JavaScript bridge exposed to remote pages.
-- No file/content URI access.
-- Top-level navigation is restricted to the currently configured service domains; external HTTP(S) links are handed to the system browser.
-- Back navigation is handled by the active service WebView.
+- Главный экран Android-приложения на Kotlin (`MainActivity`).
+- Две основные вкладки: Telegram и MAX.
+- Отдельные экземпляры WebView для адресов `https://web.telegram.org/` и `https://web.max.ru/`.
+- JavaScript и DOM Storage включены для работы официальных веб-версий.
+- JavaScript-мост к удалённым страницам не предоставляется.
+- Доступ к файлам и URI содержимого отключён.
+- Переходы внутри приложения ограничены настроенными доменами сервисов; внешние HTTP(S)-ссылки открываются в системном браузере.
+- Кнопка «Назад» обрабатывается активным WebView.
 
-## Background notifications
+## Уведомления в фоне
 
-Telemax can mirror system notifications posted by the installed Android apps:
+Telemax может показывать копии системных уведомлений, которые отправляют установленные приложения Android:
 
-- Telegram: `org.telegram.messenger` (plus its beta/web package variants).
+- Telegram: `org.telegram.messenger` (а также варианты пакетов beta и web).
 - MAX: `ru.oneme.app`.
 
-On first launch, Telemax opens Android's **Notification access** settings if access has not yet been granted. Enable Telemax there, then return to the app. On Android 13 and newer, Telemax requests the separate notification-display permission after notification-listener access is enabled. Android requires the user to grant notification-listener access manually in system settings; an app cannot grant this special access itself.
+При первом запуске Telemax открывает системные настройки **Доступ к уведомлениям**, если разрешение ещё не предоставлено. Включите Telemax в этом списке и вернитесь в приложение. На Android 13 и новее после предоставления доступа к службе прослушивания уведомлений Telemax отдельно запрашивает разрешение на показ уведомлений. Android требует вручную предоставить специальный доступ в системных настройках — приложение не может выдать его самостоятельно.
 
-The Android notification-listener service is managed by the operating system and can receive supported app notifications while Telemax's activity is closed. Telemax filters events to the package names above and does not store notification contents. Android grants notification-listener access at device level, so the service technically receives callbacks for other apps too, but ignores them.
+Служба прослушивания уведомлений Android управляется операционной системой и может получать поддерживаемые уведомления, даже когда окно Telemax закрыто. Приложение обрабатывает события только от перечисленных выше пакетов и не сохраняет содержимое уведомлений. Сам системный доступ действует на уровне устройства, поэтому служба технически получает обратные вызовы и от других приложений, но игнорирует их.
 
-This mirrors notifications from the native Telegram and MAX apps installed on the same phone. It does not create push delivery from the Telegram/MAX Web pages inside Telemax. The feature must be tested on a physical device; battery restrictions and vendor Android settings can affect delivery.
+Это копирование уведомлений из нативных приложений Telegram и MAX, установленных на том же телефоне. Оно не создаёт push-доставку от веб-страниц Telegram и MAX внутри Telemax. Функцию необходимо проверить на физическом устройстве: на доставку могут влиять ограничения батареи и настройки производителя телефона.
 
-## Known limitations
+## Известные ограничения
 
-This is an early WebView host scaffold, not a native Telegram or MAX client.
+Это ранняя оболочка на основе WebView, а не нативный клиент Telegram или MAX.
 
-- The project has not yet been confirmed by a successful CI build and physical-device test.
-- The current service-domain allowlists may need adjustment after validating official login flows. Add only verified domains.
-- File chooser, downloads, native calls and deep links are not implemented.
-- Android WebView behavior can vary with the installed system WebView provider.
-- Web-client functionality may differ from the official native messenger apps.
-- There is no real cross-messenger forwarding. Any forwarding UI in the prototype is demonstrative only.
+- Работа последних изменений должна быть проверена на физическом Android-устройстве.
+- Списки разрешённых доменов могут потребовать корректировки после проверки официальных сценариев входа. Добавляйте только подтверждённые домены.
+- Выбор файлов, скачивание, нативные вызовы и глубокие ссылки пока не реализованы.
+- Поведение Android WebView может различаться в зависимости от установленного системного компонента WebView.
+- Возможности веб-версий могут отличаться от официальных нативных приложений мессенджеров.
+- Реальной пересылки между мессенджерами нет. Любой элемент пересылки в прототипе служит только для демонстрации.
 
-## Security requirements
+## Требования безопасности
 
-- Do not add a JavaScript bridge to remote messenger pages.
-- Do not read passwords, one-time codes, cookies or access tokens from WebView.
-- Keep Telegram and MAX sessions isolated.
-- Do not enable file, camera, microphone or location access without a specific tested feature and explicit user action.
-- Do not use private or reverse-engineered MAX endpoints.
+- Не добавляйте JavaScript-мост к удалённым страницам мессенджеров.
+- Не считывайте из WebView пароли, одноразовые коды, cookie-файлы или токены доступа.
+- Сеансы Telegram и MAX должны быть изолированы.
+- Не включайте доступ к файлам, камере, микрофону или геолокации без конкретной проверенной функции и явного действия пользователя.
+- Не используйте закрытые или полученные обратной разработкой конечные точки MAX.
 
-## Validation checklist
+## Список проверок
 
-- [ ] Build and install the debug APK on a physical Android phone.
-- [ ] Sign in to Telegram Web and MAX Web independently.
-- [ ] Restart the app and confirm session persistence.
-- [ ] Confirm clearing one service session does not affect the other (once session-reset UI is implemented).
-- [ ] Test approved navigation and external links.
-- [ ] Test keyboard resizing, file selection and downloads.
-- [ ] Test process recreation, low-memory recovery and offline states.
-- [ ] Verify current Telegram and MAX web-client terms and embedding restrictions.
+- [ ] Собрать и установить отладочный APK на физический телефон Android.
+- [ ] Войти отдельно в Telegram Web и MAX Web.
+- [ ] Перезапустить приложение и проверить сохранение сеансов.
+- [ ] Убедиться, что очистка сеанса одного сервиса не затрагивает другой (после появления соответствующей настройки).
+- [ ] Проверить разрешённые переходы и открытие внешних ссылок.
+- [ ] Проверить изменение размера окна при открытии клавиатуры, выбор файлов и скачивание.
+- [ ] Проверить восстановление процесса, работу при нехватке памяти и без подключения к сети.
+- [ ] Проверить действующие условия использования веб-версий Telegram и MAX и ограничения на их встраивание.
