@@ -61,6 +61,10 @@ class MessengerNotificationListener : NotificationListenerService() {
         if (title.isBlank() && text.isBlank()) return
 
         createNotificationChannel()
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val appName = if (source == SOURCE_TELEGRAM) "Telegram" else "MAX"
         val contentTitle = title.ifBlank { appName }
