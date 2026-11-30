@@ -1,27 +1,32 @@
-# Telemax prototype
+# Прототип Telemax
 
-This folder contains a browser-runnable UI prototype for the Android phone app direction.
+В этом каталоге находится интерактивный прототип интерфейса для браузера. Он нужен для проверки компоновки и взаимодействий будущего приложения для Android.
 
-## Current interaction
-- Two service tabs: Telegram and MAX.
-- A chat list and conversation preview change when the service tab changes.
-- A message-level **Forward to another messenger** action opens a destination chooser.
-- The prototype does not connect to either service and does not send messages. All chat content is mock data.
+## Текущие возможности прототипа
 
-## Product direction
-1. Keep switching between services immediate and predictable on a phone screen.
-2. Keep forwarding explicitly user-triggered (manual), with a destination confirmation step.
-3. Add real account connections only through supported authentication and integration mechanisms.
-4. Never present a mock forwarding action as a delivered message.
+- Две вкладки сервисов: Telegram и MAX.
+- При переключении вкладки меняются список чатов и предварительный просмотр переписки.
+- Действие **«Переслать в другой мессенджер»** у сообщения открывает окно выбора получателя.
+- Прототип не подключается к сервисам и не отправляет сообщения. Все переписки и сообщения — демонстрационные данные.
 
-## Platform plan
-- Android only: native Kotlin host app with service tabs and isolated WebView sessions.
-- The browser prototype is for interaction/design review; the installable app is built from `android-host/`.
+## Направление развития
 
-## Integration constraints
-- Telegram supports third-party clients through its documented API/MTProto subject to API credentials, security requirements, and licensing.
-- MAX's public developer interface is bot-oriented. It must not be treated as permission to read or send arbitrary messages from a user's personal account.
-- Until a supported MAX user-client integration exists, cross-service forwarding must remain disabled or be clearly marked as unavailable. A bot-based workflow may be evaluated separately, with explicit limitations.
+1. Переключение между сервисами на экране телефона должно быть быстрым и предсказуемым.
+2. Пересылка должна запускаться только пользователем вручную и требовать подтверждения получателя.
+3. Реальные подключения учётных записей можно добавлять только через поддерживаемые механизмы аутентификации и интеграции.
+4. Нельзя выдавать демонстрационную пересылку за доставленное сообщение.
 
-## Run
-Open `index.html` in a modern browser. This is a UI prototype, not an installable Android build.
+## План для платформы
+
+- Только Android: нативное приложение на Kotlin с вкладками сервисов и изолированными сеансами WebView.
+- Браузерный прототип предназначен для проверки интерфейса; устанавливаемое приложение собирается из каталога `android-host/`.
+
+## Ограничения интеграции
+
+- Telegram поддерживает сторонние клиенты через документированный API/MTProto при соблюдении требований к API-данным, безопасности и лицензированию.
+- Публичный интерфейс разработчика MAX ориентирован на ботов. Его нельзя считать разрешением на чтение или отправку произвольных сообщений из личного аккаунта пользователя.
+- Пока нет поддерживаемой интеграции с личным аккаунтом MAX, пересылка между сервисами должна оставаться отключённой или явно обозначаться как недоступная. Отдельно можно изучить сценарии с ботами, указав их ограничения.
+
+## Запуск
+
+Откройте файл `index.html` в современном браузере. Это прототип интерфейса, а не устанавливаемая сборка Android.
