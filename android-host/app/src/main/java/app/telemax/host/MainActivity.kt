@@ -23,6 +23,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
+import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -51,6 +52,7 @@ class MainActivity : Activity() {
     private var active = Service.TELEGRAM
     private val uiHandler = Handler(Looper.getMainLooper())
     private var navHidden = false
+    private var navSuppressedByComposer = false
     private var navHideTask: Runnable? = null
     private var pendingWebPermissionRequest: PermissionRequest? = null
     private var pendingWebPermissionNames: Array<String> = emptyArray()
@@ -257,6 +259,11 @@ class MainActivity : Activity() {
             settings.javaScriptCanOpenWindowsAutomatically = false
             settings.setSupportMultipleWindows(false)
             webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView, url: String) {
+                    super.onPageFinished(view, url)
+                    installComposerDetection(view)
+                }
+
                 override fun shouldOverrideUrlLoading(
                     view: WebView,
                     request: WebResourceRequest
@@ -283,6 +290,7 @@ class MainActivity : Activity() {
                     return true
                 }
             }
+            addJavascriptInterface(NavBridge(), "TelemaxNav")
             webChromeClient = object : WebChromeClient() {
                 override fun onPermissionRequest(request: PermissionRequest) {
                     runOnUiThread {
@@ -491,6 +499,111 @@ class MainActivity : Activity() {
             .start()
     }
 
+    private inner class NavBridge {
+        @JavascriptInterface
+        fun composerActive() {
+            runOnUiThread {
+                navSuppressedByComposer = true
+                navHideTask?.let(uiHandler::removeCallbacks)
+                navHideTask = null
+                hideNavBar()
+            }
+        }
+
+        @JavascriptInterface
+        fun composerInactive() {
+            runOnUiThread {
+                navSuppressedByComposer = false
+                revealNavBar()
+                scheduleNavHide()
+            }
+        }
+    }
+
+    private fun installComposerDetection(view: WebView) {
+        val script = """
+            (function() {
+              if (window.__telemaxComposerDetection) return;
+              window.__telemaxComposerDetection = true;
+              var bridge = window.TelemaxNav;
+              var timer = null;
+              var recordingPointer = false;
+              function isComposer(el) {
+                if (!el || !el.matches) return false;
+                return el.matches('textarea, input:not([type=button]):not([type=submit]), [contenteditable="true"], [role="textbox"]');
+              }
+              function label(el) {
+                if (!el) return '';
+                return [
+                  el.getAttribute && el.getAttribute('aria-label'),
+                  el.getAttribute && el.getAttribute('title'),
+                  el.getAttribute && el.getAttribute('data-testid'),
+                  el.innerText,
+                  el.textContent
+                ].filter(Boolean).join(' ').toLowerCase();
+              }
+              function isRecordControl(el) {
+                var node = el && el.closest ? el.closest('button,[role=button], [aria-label], [title]') : null;
+                return /record|microphone|voice|video message|round video|запис|голос|видео|кружок|микрофон/.test(label(node || el));
+              }
+              function recordingVisible() {
+                var nodes = document.querySelectorAll('[aria-label], [title], [data-testid], [class*="record"], [class*="recording"]');
+                for (var i = 0; i < nodes.length; i++) {
+                  var s = label(nodes[i]);
+                  if (/recording|recording audio|stop recording|recording video|идет запись|идёт запись|остановить запись|запись аудио|запись видео/.test(s)) return true;
+                }
+                return false;
+              }
+              function showIfIdle() {
+                if (!recordingPointer && !recordingVisible() && !isComposer(document.activeElement)) {
+                  bridge && bridge.composerInactive();
+                }
+              }
+              document.addEventListener('focusin', function(e) {
+                if (isComposer(e.target)) {
+                  if (bridge) bridge.composerActive();
+                }
+              }, true);
+              document.addEventListener('focusout', function(e) {
+                if (isComposer(e.target)) {
+                  clearTimeout(timer);
+                  timer = setTimeout(showIfIdle, 350);
+                }
+              }, true);
+              document.addEventListener('pointerdown', function(e) {
+                if (isRecordControl(e.target)) {
+                  recordingPointer = true;
+                  if (bridge) bridge.composerActive();
+                }
+              }, true);
+              ['pointerup', 'pointercancel'].forEach(function(type) {
+                document.addEventListener(type, function() {
+                  if (!recordingPointer) return;
+                  recordingPointer = false;
+                  clearTimeout(timer);
+                  timer = setTimeout(function() {
+                    if (recordingVisible()) {
+                      if (bridge) bridge.composerActive();
+                    } else {
+                      showIfIdle();
+                    }
+                  }, 450);
+                }, true);
+              });
+              var observer = new MutationObserver(function() {
+                if (recordingVisible()) {
+                  if (bridge) bridge.composerActive();
+                } else if (!recordingPointer && !isComposer(document.activeElement)) {
+                  clearTimeout(timer);
+                  timer = setTimeout(showIfIdle, 700);
+                }
+              });
+              observer.observe(document.documentElement, {subtree:true, childList:true, attributes:true, attributeFilter:['aria-label','title','class','data-testid']});
+            })();
+        """.trimIndent()
+        view.evaluateJavascript(script, null)
+    }
+
     private fun installNavAutoHide() {
         val touchListener = View.OnTouchListener { _, event ->
             when (event.actionMasked) {
@@ -516,6 +629,7 @@ class MainActivity : Activity() {
     }
 
     private fun revealNavBar() {
+        if (navSuppressedByComposer) return
         navHideTask?.let(uiHandler::removeCallbacks)
         navHideTask = null
         if (!navHidden) {
