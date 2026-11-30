@@ -12,7 +12,6 @@ import android.os.Bundle
 import android.os.Build
 import android.provider.Settings
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -38,8 +37,8 @@ class MainActivity : Activity() {
     private lateinit var telegramView: WebView
     private lateinit var maxView: WebView
     private lateinit var brand: TextView
-    private var swipeStartX = 0f
-    private var swipeStartY = 0f
+    private lateinit var telegramTab: TextView
+    private lateinit var maxTab: TextView
     private lateinit var progress: ProgressBar
     private var active = Service.TELEGRAM
     private var pendingWebPermissionRequest: PermissionRequest? = null
@@ -86,7 +85,7 @@ class MainActivity : Activity() {
         }
 
         brand = TextView(this).apply {
-            text = "Telemax · Telegram"
+            text = "Telemax"
             textSize = 24f
             typeface = Typeface.create("sans-serif-rounded", Typeface.BOLD)
             setTextColor(Color.WHITE)
@@ -97,6 +96,26 @@ class MainActivity : Activity() {
         topLine.addView(brand, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
         header.addView(topLine)
+
+        val tabs = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            background = roundedDrawable(panelColor, dp(14))
+        }
+
+        telegramTab = createTab("Telegram") {
+            select(Service.TELEGRAM, true)
+        }
+        maxTab = createTab("MAX") {
+            select(Service.MAX, true)
+        }
+        tabs.addView(telegramTab, LinearLayout.LayoutParams(0, dp(42), 1f))
+        tabs.addView(maxTab, LinearLayout.LayoutParams(0, dp(42), 1f))
+        val tabsParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(50)
+        ).apply { topMargin = dp(12) }
+        header.addView(tabs, tabsParams)
 
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
@@ -145,8 +164,7 @@ class MainActivity : Activity() {
             .setTitle("Добро пожаловать в Telemax")
             .setMessage(
                 "Telemax открывает Telegram и MAX в одном приложении.\n\n" +
-                    "• Проведите пальцем влево, чтобы перейти из Telegram в MAX.\n" +
-                    "• Проведите вправо, чтобы вернуться в Telegram.\n" +
+                    "• Переключайтесь между Telegram и MAX с помощью вкладок вверху.\n" +
                     "• Войдите в каждый сервис под своей учётной записью.\n" +
                     "• Для копий уведомлений разрешите Telemax доступ к уведомлениям Android.\n\n" +
                     "Важно: переписки и функции мессенджеров предоставляет их веб-версия."
@@ -254,27 +272,6 @@ class MainActivity : Activity() {
                     return true
                 }
             }
-            setOnTouchListener { _, event ->
-                when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> {
-                        swipeStartX = event.rawX
-                        swipeStartY = event.rawY
-                    }
-                    MotionEvent.ACTION_UP -> {
-                        val dx = event.rawX - swipeStartX
-                        val dy = event.rawY - swipeStartY
-                        if (kotlin.math.abs(dx) > dp(90) && kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.4f) {
-                            if (dx < 0 && active == Service.TELEGRAM) select(Service.MAX, true)
-                            else if (dx > 0 && active == Service.MAX) select(Service.TELEGRAM, true)
-                        }
-                    }
-                    MotionEvent.ACTION_CANCEL -> {
-                        swipeStartX = 0f
-                        swipeStartY = 0f
-                    }
-                }
-                false
-            }
             webChromeClient = object : WebChromeClient() {
                 override fun onPermissionRequest(request: PermissionRequest) {
                     runOnUiThread {
@@ -375,13 +372,13 @@ class MainActivity : Activity() {
     }
 
     private fun select(service: Service, animate: Boolean = false) {
-        if (active == service && telegramView.visibility == View.VISIBLE) return
         val target = if (service == Service.TELEGRAM) telegramView else maxView
         active = service
         telegramView.visibility = if (service == Service.TELEGRAM) View.VISIBLE else View.GONE
         maxView.visibility = if (service == Service.MAX) View.VISIBLE else View.GONE
-        brand.text = if (service == Service.TELEGRAM) "Telemax · Telegram" else "Telemax · MAX"
-        brand.contentDescription = "Telemax, " + service.title + ". Swipe horizontally to switch messenger."
+        updateTab(telegramTab, service == Service.TELEGRAM)
+        updateTab(maxTab, service == Service.MAX)
+        brand.contentDescription = "Telemax. Открыта вкладка " + service.title
         if (animate) {
             target.alpha = 0f
             target.animate().alpha(1f).setDuration(180).start()
@@ -390,6 +387,18 @@ class MainActivity : Activity() {
         progress.progress = currentProgress
         progress.visibility = if (currentProgress in 1..99) View.VISIBLE else View.GONE
     }
+
+    private fun createTab(title: String, onSelected: () -> Unit): TextView =
+        TextView(this).apply {
+            text = title
+            textSize = 14f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onSelected() }
+        }
 
     private fun updateTab(tab: TextView, selected: Boolean) {
         tab.background = roundedDrawable(
