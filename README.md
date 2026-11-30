@@ -19,15 +19,16 @@ Implemented in the current scaffold:
 - Two top-level tabs: Telegram and MAX.
 - Separate WebView instances for the two services.
 - Basic domain checks and external-link handoff.
+- Android notification mirroring from the installed Telegram and MAX apps through an explicitly enabled notification listener.
 - Android-only GitHub Actions workflow for building a debug APK on `master`.
 
 Not ready yet:
-- A verified release APK or physical-device test.
-- Full file upload/download support, notifications, calls and deep links.
+- Physical-device validation of the latest notification changes.
+- Full file upload/download support, native calls and deep links.
 - Native Telegram or MAX account integration.
 - Real cross-messenger message forwarding.
 
-The current app is a WebView host, not a native replacement for either messenger.
+The current app is a WebView host, not a native replacement for either messenger. Background notification mirroring listens to the separate native Telegram/MAX apps installed on the phone; it does not provide push delivery from the embedded Web clients.
 
 ## Get started
 
