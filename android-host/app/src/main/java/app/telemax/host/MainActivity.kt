@@ -32,6 +32,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.ValueCallback
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -59,6 +60,7 @@ class MainActivity : Activity() {
     private var navSuppressedByMediaViewer = false
     private var imeVisible = false
     private var navHideTask: Runnable? = null
+    private var pendingFileChooserCallback: ValueCallback<Array<Uri>>? = null
     private var pendingWebPermissionRequest: PermissionRequest? = null
     private var pendingWebPermissionNames: Array<String> = emptyArray()
 
@@ -72,6 +74,7 @@ class MainActivity : Activity() {
     private var primaryText = Color.rgb(23, 33, 43)
 
     companion object {
+        private const val FILE_CHOOSER_REQUEST = 4101
         private const val WEB_PERMISSION_REQUEST = 4102
         private const val NOTIFICATION_PERMISSION_REQUEST = 4103
     }
@@ -241,7 +244,8 @@ class MainActivity : Activity() {
                 "Telemax открывает Telegram и MAX в одном приложении.\n\n" +
                     "• Переключайтесь между Telegram и MAX с помощью панели внизу.\n" +
                     "• Войдите в каждый сервис под своей учётной записью.\n" +
-                    "• Для копий уведомлений разрешите Telemax доступ к уведомлениям Android.\n\n" +
+                    "• Для уведомлений сначала разрешите обычные уведомления, затем включите специальный доступ Telemax в настройках Android.\n" +
+                    "• Для отправки фото и документов используйте системный выбор файлов Android.\n\n" +
                     "Важно: переписки и функции мессенджеров предоставляет их веб-версия."
             )
             .setPositiveButton("Настроить уведомления") { _, _ ->
@@ -317,7 +321,7 @@ class MainActivity : Activity() {
             settings.databaseEnabled = true
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             settings.allowFileAccess = false
-            settings.allowContentAccess = false
+            settings.allowContentAccess = true
             settings.javaScriptCanOpenWindowsAutomatically = false
             settings.setSupportMultipleWindows(false)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -359,6 +363,48 @@ class MainActivity : Activity() {
             }
             addJavascriptInterface(NavBridge(), "TelemaxNav")
             webChromeClient = object : WebChromeClient() {
+                override fun onShowFileChooser(
+                    webView: WebView,
+                    filePathCallback: ValueCallback<Array<Uri>>,
+                    fileChooserParams: FileChooserParams
+                ): Boolean {
+                    pendingFileChooserCallback?.onReceiveValue(null)
+                    pendingFileChooserCallback = filePathCallback
+
+                    val acceptedTypes = fileChooserParams.acceptTypes
+                        .filter { it.isNotBlank() }
+                        .flatMap { it.split(",") }
+                        .map { it.trim() }
+                        .filter { it.isNotBlank() }
+                        .distinct()
+
+                    val pickIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = when {
+                            acceptedTypes.isEmpty() -> "*/*"
+                            acceptedTypes.size == 1 -> acceptedTypes.first()
+                            else -> "*/*"
+                        }
+                        if (acceptedTypes.size > 1) {
+                            putExtra(Intent.EXTRA_MIME_TYPES, acceptedTypes.toTypedArray())
+                        }
+                        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, fileChooserParams.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
+                    }
+
+                    return try {
+                        startActivityForResult(
+                            Intent.createChooser(pickIntent, "Выберите файл"),
+                            FILE_CHOOSER_REQUEST
+                        )
+                        true
+                    } catch (_: Exception) {
+                        pendingFileChooserCallback = null
+                        filePathCallback.onReceiveValue(null)
+                        Toast.makeText(this@MainActivity, "Не удалось открыть выбор файлов", Toast.LENGTH_SHORT).show()
+                        false
+                    }
+                }
+
                 override fun onPermissionRequest(request: PermissionRequest) {
                     runOnUiThread {
                         val originHost = request.origin.host?.lowercase().orEmpty()
@@ -430,6 +476,21 @@ class MainActivity : Activity() {
         pendingWebPermissionRequest = null
         pendingWebPermissionNames = emptyArray()
         request.grant(resources)
+    }
+
+    @Deprecated("Deprecated in Android API")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != FILE_CHOOSER_REQUEST) return
+
+        val callback = pendingFileChooserCallback ?: return
+        pendingFileChooserCallback = null
+        val results = if (resultCode == RESULT_OK) {
+            WebChromeClient.FileChooserParams.parseResult(resultCode, data)
+        } else {
+            null
+        }
+        callback.onReceiveValue(results)
     }
 
     override fun onRequestPermissionsResult(
