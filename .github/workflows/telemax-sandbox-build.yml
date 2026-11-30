@@ -1,13 +1,11 @@
-name: Сборка Telemax Classic Sandbox
+name: Сборка Telemax Modern Sandbox
 
 on:
   push:
     branches:
-      - master
-      - classic
       - sandbox
     paths:
-      - "android-host-sandbox/**"
+      - "android-unified/**"
       - ".github/workflows/telemax-sandbox-build.yml"
   workflow_dispatch:
 
@@ -39,13 +37,13 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
-      - name: Сборка отладочного APK Sandbox
-        working-directory: android-host-sandbox
+      - name: Сборка отладочного APK Modern Sandbox
+        working-directory: android-unified
         run: gradle :app:assembleDebug
-      - name: Загрузка APK Sandbox
+      - name: Загрузка APK Modern Sandbox
         uses: actions/upload-artifact@v4
         with:
-          name: telemax-classic-sandbox-debug-apk
-          path: android-host-sandbox/app/build/outputs/apk/debug/*.apk
+          name: telemax-modern-sandbox-debug-apk
+          path: android-unified/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
