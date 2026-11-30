@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Telemax — prototype</title>
+<title>Telemax — прототип</title>
 <style>
 :root{color-scheme:dark;--bg:#0d1118;--panel:#151c27;--panel2:#1b2532;--line:#283446;--muted:#91a0b4;--text:#edf3fb;--blue:#3988ed;--green:#20a879}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,Segoe UI,Arial,sans-serif;min-height:100vh;display:grid;place-items:center;padding:24px}
@@ -25,7 +25,7 @@ button.primary{background:var(--blue);color:white;border:0;border-radius:9px;pad
 </head>
 <body>
 <div class="app">
-<header class="top"><div class="brand">telemax <span>/ messenger hub</span></div><nav class="tabs" aria-label="Мессенджеры"><button class="tab active tg" data-service="telegram">Telegram</button><button class="tab mx" data-service="max">MAX</button></nav><div class="profile">Локальный прототип · данные демонстрационные</div></header>
+<header class="top"><div class="brand">telemax <span>/ единое пространство</span></div><nav class="tabs" aria-label="Мессенджеры"><button class="tab active tg" data-service="telegram">Telegram</button><button class="tab mx" data-service="max">MAX</button></nav><div class="profile">Локальный прототип · данные демонстрационные</div></header>
 <div class="body"><aside class="sidebar"><div class="sidehead"><span id="listTitle">Telegram · чаты</span><span>⌕</span></div><div class="search">Поиск по чатам</div><div class="chatlist" id="chatList"></div></aside>
 <main class="conversation"><div class="chatbar"><div><strong id="chatTitle">Команда проекта</strong><small id="chatSub">Telegram · демонстрационный чат</small></div><button class="secondary" id="serviceSwitch">Открыть MAX</button></div><section class="messages" id="messages"></section><div class="status" id="status">Пересылка выполняется вручную — выберите сообщение.</div><form class="composer" id="composer"><input placeholder="Сообщение (макет)" disabled><button class="primary" type="button" disabled>Отправить</button></form></main></div>
 </div>
