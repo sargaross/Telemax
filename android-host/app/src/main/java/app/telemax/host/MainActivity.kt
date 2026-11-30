@@ -10,12 +10,12 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Build
 import android.provider.Settings
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -46,9 +46,6 @@ class MainActivity : Activity() {
     private lateinit var navBar: LinearLayout
     private lateinit var progress: ProgressBar
     private var active = Service.TELEGRAM
-    private var navDownX = 0f
-    private var navDragging = false
-    private var navOrigin = Service.TELEGRAM
     private var pendingWebPermissionRequest: PermissionRequest? = null
     private var pendingWebPermissionNames: Array<String> = emptyArray()
 
@@ -138,14 +135,13 @@ class MainActivity : Activity() {
         telegramTab = createNavTab(Service.TELEGRAM)
         maxTab = createNavTab(Service.MAX)
         navBar.addView(telegramTab, LinearLayout.LayoutParams(0, dp(44), 1f))
-        navBar.addView(maxTab, LinearLayout.LayoutParams(0, dp(58), 1f))
+        navBar.addView(maxTab, LinearLayout.LayoutParams(0, dp(44), 1f))
         val navParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(54)
         ).apply {
             setMargins(dp(22), dp(4), dp(22), dp(7))
         }
         root.addView(navBar, navParams)
-        installNavDragGesture()
         setContentView(root)
 
     }
@@ -402,7 +398,14 @@ class MainActivity : Activity() {
         brand.contentDescription = "Telemax. Открыта вкладка " + service.title
         if (animate) {
             target.alpha = 0f
-            target.animate().alpha(1f).setDuration(180).start()
+            target.translationY = dp(7).toFloat()
+            target.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(230)
+                .start()
+        } else {
+            target.translationY = 0f
         }
         val currentProgress = currentWebView().progress
         progress.progress = currentProgress
@@ -416,6 +419,11 @@ class MainActivity : Activity() {
             isClickable = true
             isFocusable = true
             setPadding(dp(10), 0, dp(10), 0)
+            foreground = RippleDrawable(
+                android.content.res.ColorStateList.valueOf(Color.argb(55, 190, 220, 255)),
+                null,
+                roundedDrawable(Color.WHITE, dp(17))
+            )
         }
         val icon = TextView(this).apply {
             text = if (service == Service.TELEGRAM) "➤" else "M"
@@ -438,7 +446,19 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
         tab.tag = listOf(icon, label)
-        tab.setOnClickListener { select(service, true) }
+        tab.setOnClickListener {
+            tab.animate().cancel()
+            tab.scaleX = 1f
+            tab.scaleY = 1f
+            tab.animate()
+                .scaleX(0.94f).scaleY(0.94f)
+                .setDuration(75)
+                .withEndAction {
+                    tab.animate().scaleX(1f).scaleY(1f).setDuration(190).start()
+                    select(service, true)
+                }
+                .start()
+        }
         return tab
     }
 
@@ -452,107 +472,12 @@ class MainActivity : Activity() {
         val label = children.getOrNull(1) as? TextView ?: return
         icon.setTextColor(if (selected) Color.WHITE else mutedText)
         label.setTextColor(if (selected) Color.WHITE else mutedText)
-        tab.alpha = if (selected) 1f else 0.78f
-    }
-
-    private fun installNavDragGesture() {
-        telegramTab.setOnTouchListener(createNavTouchListener(Service.TELEGRAM))
-        maxTab.setOnTouchListener(createNavTouchListener(Service.MAX))
-    }
-
-    private fun createNavTouchListener(tappedService: Service): View.OnTouchListener =
-        View.OnTouchListener { view, event ->
-            val width = content.width.toFloat().coerceAtLeast(1f)
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    navDownX = event.rawX
-                    navOrigin = active
-                    navDragging = false
-                    view.parent?.requestDisallowInterceptTouchEvent(true)
-                    true
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    val dx = event.rawX - navDownX
-                    if (!navDragging && kotlin.math.abs(dx) > dp(8)) navDragging = true
-                    if (navDragging) {
-                        val destination = if (
-                            (navOrigin == Service.TELEGRAM && dx > 0) ||
-                            (navOrigin == Service.MAX && dx < 0)
-                        ) {
-                            if (navOrigin == Service.TELEGRAM) Service.MAX else Service.TELEGRAM
-                        } else navOrigin
-                        if (destination != navOrigin) {
-                            val distance = kotlin.math.abs(dx).coerceAtMost(width)
-                            val fraction = (distance / width).coerceIn(0f, 1f)
-                            val direction = if (dx > 0) 1f else -1f
-                            val outgoing = if (navOrigin == Service.TELEGRAM) telegramView else maxView
-                            val incoming = if (destination == Service.TELEGRAM) telegramView else maxView
-                            outgoing.visibility = View.VISIBLE
-                            incoming.visibility = View.VISIBLE
-                            outgoing.translationX = direction * distance
-                            incoming.translationX = -direction * width + direction * distance
-                            outgoing.alpha = 1f - fraction * 0.12f
-                            incoming.alpha = 0.88f + fraction * 0.12f
-                        } else {
-                            resetNavPreview()
-                        }
-                    }
-                    true
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    val dx = event.rawX - navDownX
-                    val destination = if (
-                        (navOrigin == Service.TELEGRAM && dx > dp(42)) ||
-                        (navOrigin == Service.MAX && dx < -dp(42))
-                    ) {
-                        if (navOrigin == Service.TELEGRAM) Service.MAX else Service.TELEGRAM
-                    } else navOrigin
-                    val wasDrag = navDragging
-                    navDragging = false
-                    if (wasDrag && event.actionMasked == MotionEvent.ACTION_UP) {
-                        settleNavPreview(destination)
-                    } else {
-                        resetNavPreview()
-                        if (!wasDrag && event.actionMasked == MotionEvent.ACTION_UP) {
-                            select(tappedService, true)
-                        }
-                    }
-                    view.parent?.requestDisallowInterceptTouchEvent(false)
-                    true
-                }
-                else -> true
-            }
-        }
-
-    private fun resetNavPreview() {
-        telegramView.animate().cancel()
-        maxView.animate().cancel()
-        telegramView.translationX = 0f
-        maxView.translationX = 0f
-        telegramView.alpha = 1f
-        maxView.alpha = 1f
-        telegramView.visibility = if (active == Service.TELEGRAM) View.VISIBLE else View.GONE
-        maxView.visibility = if (active == Service.MAX) View.VISIBLE else View.GONE
-    }
-
-    private fun settleNavPreview(destination: Service) {
-        val outgoing = if (navOrigin == Service.TELEGRAM) telegramView else maxView
-        val incoming = if (destination == Service.TELEGRAM) telegramView else maxView
-        val width = content.width.toFloat().coerceAtLeast(1f)
-        if (destination == navOrigin) {
-            resetNavPreview()
-            return
-        }
-        incoming.visibility = View.VISIBLE
-        val direction = if (destination == Service.MAX) 1f else -1f
-        incoming.animate().translationX(0f).alpha(1f).setDuration(170).start()
-        outgoing.animate()
-            .translationX(direction * width)
-            .alpha(0.88f)
-            .setDuration(170)
-            .withEndAction {
-                select(destination)
-            }
+        tab.alpha = if (selected) 1f else 0.72f
+        tab.animate().cancel()
+        tab.animate()
+            .scaleX(if (selected) 1f else 0.98f)
+            .scaleY(if (selected) 1f else 0.98f)
+            .setDuration(180)
             .start()
     }
 
