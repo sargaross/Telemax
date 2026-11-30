@@ -731,10 +731,12 @@ class MainActivity : Activity() {
                     navRevealTask = null
                     hideNavBar()
                 } else if (!navSuppressedByMediaViewer && !imeVisible) {
-                    // A chat transition can briefly report "closed" while the
-                    // recorder UI is changing. Never override active composer/
-                    // recording suppression from this less-specific signal.
-                    if (!navSuppressedByComposer) revealNavBar()
+                    // Leaving a chat is authoritative: clear stale composer
+                    // suppression left behind by the chat's message editor.
+                    navRevealTask?.let(uiHandler::removeCallbacks)
+                    navRevealTask = null
+                    navSuppressedByComposer = false
+                    revealNavBar()
                 }
             }
         }
