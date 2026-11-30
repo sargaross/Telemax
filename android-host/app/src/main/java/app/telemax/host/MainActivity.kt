@@ -391,6 +391,15 @@ class MainActivity : Activity() {
     }
 
     private fun select(service: Service, animate: Boolean = false) {
+        // A composer in the previously active WebView must never lock the shared nav bar.
+        navSuppressedByComposer = false
+        if (::telegramView.isInitialized) {
+            telegramView.evaluateJavascript("window.__telemaxResetComposer && window.__telemaxResetComposer()", null)
+        }
+        if (::maxView.isInitialized) {
+            maxView.evaluateJavascript("window.__telemaxResetComposer && window.__telemaxResetComposer()", null)
+        }
+        if (::navBar.isInitialized) revealNavBar()
         if (active == service && telegramView.visibility == View.VISIBLE && maxView.visibility == View.GONE ||
             active == service && maxView.visibility == View.VISIBLE && telegramView.visibility == View.GONE
         ) {
@@ -530,7 +539,7 @@ class MainActivity : Activity() {
               var recordingPointer = false;
               function isComposer(el) {
                 if (!el || !el.matches) return false;
-                return el.matches('textarea, input:not([type=button]):not([type=submit]), [contenteditable="true"], [role="textbox"]');
+                return el.matches('textarea, [contenteditable="true"], [role="textbox"]');
               }
               function label(el) {
                 if (!el) return '';
@@ -547,10 +556,14 @@ class MainActivity : Activity() {
                 return /record|microphone|voice|video message|round video|запис|голос|видео|кружок|микрофон/.test(label(node || el));
               }
               function recordingVisible() {
-                var nodes = document.querySelectorAll('[aria-label], [title], [data-testid], [class*="record"], [class*="recording"]');
+                var nodes = document.querySelectorAll('[aria-label], [title]');
                 for (var i = 0; i < nodes.length; i++) {
-                  var s = label(nodes[i]);
-                  if (/recording|recording audio|stop recording|recording video|идет запись|идёт запись|остановить запись|запись аудио|запись видео/.test(s)) return true;
+                  var node = nodes[i];
+                  if (!node.getClientRects().length) continue;
+                  var style = window.getComputedStyle(node);
+                  if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) continue;
+                  var s = label(node);
+                  if (/recording audio|stop recording|recording video|идет запись|идёт запись|остановить запись|запись аудио|запись видео/.test(s)) return true;
                 }
                 return false;
               }
@@ -590,6 +603,12 @@ class MainActivity : Activity() {
                   }, 450);
                 }, true);
               });
+              window.__telemaxResetComposer = function() {
+                recordingPointer = false;
+                clearTimeout(timer);
+                if (isComposer(document.activeElement) && document.activeElement.blur) document.activeElement.blur();
+                if (bridge) bridge.composerInactive();
+              };
               var observer = new MutationObserver(function() {
                 if (recordingVisible()) {
                   if (bridge) bridge.composerActive();
