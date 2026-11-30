@@ -1,26 +1,26 @@
-# Telemax 0.1.0 — first public preview
+# Telemax 0.1.0 — первая публичная предварительная версия
 
-Telemax is an Android-only app shell for switching between Telegram Web and MAX Web.
+Telemax — оболочка для Android, позволяющая переключаться между веб-версиями Telegram и MAX в одном приложении.
 
-## Included
+## Что входит в выпуск
 
-- Separate Telegram and MAX WebView instances with independent browser sessions.
-- Quick switching between the two messenger tabs.
-- Custom Telemax launcher icon.
-- User-triggered camera and microphone permission requests for allowed messenger origins.
-- Phone-number links open the Android dialer for user confirmation.
-- External web links are handed off to the system browser.
+- Отдельные экземпляры WebView для Telegram и MAX с независимыми сеансами браузера.
+- Быстрое переключение между вкладками мессенджеров.
+- Собственный значок Telemax для Android.
+- Запрос разрешений на камеру и микрофон по действию пользователя для разрешённых доменов мессенджеров.
+- Ссылки с номерами телефонов открывают приложение Android для звонков, где пользователь подтверждает действие.
+- Внешние веб-ссылки открываются в системном браузере.
 
-## Important limitations
+## Важные ограничения
 
-- This is an early preview, not a native Telegram or MAX client.
-- Sign-in and messaging take place on the official web clients.
-- Cross-messenger forwarding is not implemented.
-- Camera, microphone, calling and device-specific behavior should be tested on a physical Android device.
-- This release contains a debug-signed APK and is intended for preview/testing, not Play Store distribution.
+- Это ранняя предварительная версия, а не нативный клиент Telegram или MAX.
+- Вход в учётные записи и обмен сообщениями выполняются в официальных веб-версиях.
+- Пересылка между мессенджерами не реализована.
+- Камеру, микрофон, звонки и поведение на конкретном устройстве необходимо проверить на физическом телефоне Android.
+- В выпуск входит APK с отладочной подписью. Он предназначен для предварительной проверки, а не для публикации в Google Play.
 
-## Install
+## Установка
 
-Download `Telemax-0.1.0.apk` from the Assets section below and install it on an Android device (Android 8.0 / API 26 or newer).
+Скачайте `Telemax-0.1.0.apk` в разделе Assets ниже и установите его на устройство Android (Android 8.0 / API 26 или новее).
 
-If Android blocks installation, allow installation from the browser or file manager used to open the APK. Only install APKs you trust.
+Если Android блокирует установку, разрешите установку приложений для браузера или файлового менеджера, из которого открывается APK. Устанавливайте только APK-файлы из источников, которым доверяете.
