@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Telemax</title>
+  <style>
+    :root{color-scheme:dark;--bg:#101722;--panel:#172231;--line:#28384b;--muted:#91a1b5;--text:#edf3fa;--accent:#69aaf8}
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",Arial,sans-serif}
+    header{height:68px;display:flex;align-items:center;padding:0 20px;gap:24px;background:#141e2b;border-bottom:1px solid var(--line);position:relative;z-index:2}
+    .brand{font-size:18px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+    .brand span{color:#8da1b9;font-weight:400}
+    nav{display:flex;align-items:center;gap:5px;padding:4px;background:#0d1520;border:1px solid var(--line);border-radius:12px}
+    button{font:inherit;cursor:pointer}
+    .tab{height:36px;padding:0 20px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-weight:650}
+    .tab[aria-selected="true"][data-service="telegram"]{background:#203c5a;color:#e3f1ff}
+    .tab[aria-selected="true"][data-service="max"]{background:#1d4439;color:#e1fff2}
+    .actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+    .icon-btn{height:34px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:#1a2736;color:#cbd7e5}
+    .icon-btn:hover{background:#243448}
+    #status{font-size:12px;color:var(--muted);min-width:78px;text-align:right}
+    #notice{position:fixed;z-index:5;left:50%;bottom:18px;transform:translateX(-50%);padding:10px 14px;border:1px solid #42536a;border-radius:9px;background:#172333;color:#e8eff8;box-shadow:0 8px 30px #0006;display:none}
+    #notice.show{display:block}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Telemax <span>desktop</span></div>
+    <nav aria-label="Мессенджеры">
+      <button class="tab" data-service="telegram" aria-selected="true">Telegram</button>
+      <button class="tab" data-service="max" aria-selected="false">MAX</button>
+    </nav>
+    <div class="actions">
+      <button class="icon-btn" id="reload" title="Перезагрузить текущую вкладку">Обновить</button>
+      <button class="icon-btn" id="clear" title="Очистить сессию текущего сервиса">Сбросить сессию</button>
+      <span id="status">Telegram</span>
+    </div>
+  </header>
+  <div id="notice" role="status"></div>
+  <script>
+    const tabs = [...document.querySelectorAll(".tab")];
+    const status = document.getElementById("status");
+    const notice = document.getElementById("notice");
+    let active = "telegram";
+    let noticeTimer;
+
+    function showNotice(message) {
+      notice.textContent = message;
+      notice.classList.add("show");
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => notice.classList.remove("show"), 3600);
+    }
+
+    function setActive(service) {
+      active = service;
+      tabs.forEach(tab => tab.setAttribute("aria-selected", String(tab.dataset.service === service)));
+      status.textContent = service === "telegram" ? "Telegram" : "MAX";
+    }
+
+    tabs.forEach(tab => tab.addEventListener("click", async () => {
+      await window.telemax.switchService(tab.dataset.service);
+      setActive(tab.dataset.service);
+    }));
+
+    document.getElementById("reload").addEventListener("click", () => {
+      window.telemax.reloadService(active);
+      showNotice("Вкладка перезагружается");
+    });
+
+    document.getElementById("clear").addEventListener("click", async () => {
+      const label = active === "telegram" ? "Telegram" : "MAX";
+      if (!confirm("Очистить локальную сессию " + label + "? Потребуется войти снова.")) return;
+      await window.telemax.clearServiceSession(active);
+      showNotice("Сессия " + label + " очищена");
+    });
+
+    window.telemax.onActiveServiceChanged(setActive);
+    window.telemax.onServiceCrashed(({service, reason}) => {
+      showNotice((service === "telegram" ? "Telegram" : "MAX") + ": процесс страницы завершился (" + reason + ")");
+    });
+  </script>
+</body>
+</html>
