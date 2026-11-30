@@ -1,11 +1,13 @@
-name: Стабильный выпуск Telemax
+name: Сборка и публикация последней версии Telemax для Android
 
 on:
   push:
-    branches:
-      - master
+    branches: [master]
     paths:
+      - "android-host/**"
       - "release/RELEASE-v1.0.0.md"
+      - ".github/workflows/telemax-stable-release.yml"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -35,18 +37,18 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
-      - name: Сборка стабильного APK
+      - name: Сборка последней версии APK
         working-directory: android-host
         run: gradle :app:assembleDebug
       - name: Подготовка файла выпуска
         run: cp android-host/app/build/outputs/apk/debug/app-debug.apk Telemax.apk
-      - name: Публикация стабильного выпуска на GitHub
+      - name: Обновление последнего выпуска на GitHub
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.0
           target_commitish: master
-          name: Telemax 1.0.0 — первый стабильный выпуск
+          name: Telemax — последняя версия для Android
           body_path: release/RELEASE-v1.0.0.md
-          files: Telemax-1.0.0.apk
+          files: Telemax.apk
           draft: false
           prerelease: false
