@@ -30,6 +30,7 @@ import android.webkit.WebChromeClient
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -74,6 +75,20 @@ class MainActivity : Activity() {
     private var selectedColor = Color.rgb(220, 238, 255)
     private var mutedText = Color.rgb(100, 116, 139)
     private var primaryText = Color.rgb(23, 33, 43)
+
+    // Known third-party analytics/advertising endpoints. Applied only to MAX;
+    // core MAX domains and unknown hosts are deliberately left untouched.
+    private val maxTelemetryHosts = setOf(
+        "mc.yandex.ru",
+        "appmetrica.yandex.com",
+        "appmetrica.yandex.net",
+        "top.mail.ru",
+        "google-analytics.com",
+        "googletagmanager.com",
+        "clarity.ms",
+        "hotjar.com",
+        "doubleclick.net"
+    )
 
     companion object {
         private const val FILE_CHOOSER_REQUEST = 4101
@@ -359,6 +374,26 @@ class MainActivity : Activity() {
                 settings.forceDark = WebSettings.FORCE_DARK_AUTO
             }
             webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(
+                    view: WebView,
+                    request: WebResourceRequest
+                ): WebResourceResponse? {
+                    if (service == Service.MAX) {
+                        val host = request.url.host?.lowercase().orEmpty()
+                        val isTelemetry = maxTelemetryHosts.any {
+                            host == it || host.endsWith(".$it")
+                        }
+                        if (isTelemetry) {
+                            return WebResourceResponse(
+                                "text/plain",
+                                "UTF-8",
+                                java.io.ByteArrayInputStream(ByteArray(0))
+                            )
+                        }
+                    }
+                    return super.shouldInterceptRequest(view, request)
+                }
+
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
                     installComposerDetection(view)
