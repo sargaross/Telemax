@@ -1,27 +1,27 @@
-# Telemax 1.0.0 — First Stable Release
+# Telemax 1.0.0 — первый стабильный выпуск
 
-Telemax is an Android app shell that brings Telegram Web and MAX Web together in one app.
+Telemax — приложение для Android, объединяющее веб-версии Telegram и MAX в одном окне.
 
-## Included
+## Что входит в выпуск
 
-- Separate Telegram and MAX WebView sessions.
-- Quick switching between messenger tabs.
-- Custom Telemax launcher icon sized for Android adaptive-icon safe areas.
-- User-controlled camera and microphone permission requests for supported messenger origins.
-- Phone-number links open the Android dialer for confirmation.
-- External links open in the system browser.
+- Отдельные сеансы WebView для Telegram и MAX.
+- Быстрое переключение между вкладками мессенджеров.
+- Собственный значок Telemax, адаптированный под безопасные области значков Android.
+- Запрос разрешений на камеру и микрофон под контролем пользователя для поддерживаемых доменов мессенджеров.
+- Ссылки с номерами телефонов открывают приложение Android для звонков с запросом подтверждения.
+- Внешние ссылки открываются в системном браузере.
 
-## Requirements
+## Требования
 
-- Android 8.0 (API 26) or newer.
+- Android 8.0 (API 26) или новее.
 
-## Important notes
+## Важные замечания
 
-- Telemax is not an official Telegram or MAX app and is not a native replacement for either messenger.
-- Messaging and account sign-in run through the official web clients.
-- Features and device-specific behavior should be validated on the target Android device.
-- The APK produced by this workflow is debug-signed. It can be installed for direct use/testing, but it is not a Play Store signing artifact.
+- Telemax не является официальным приложением Telegram или MAX и не заменяет нативные клиенты этих мессенджеров.
+- Вход в учётные записи и обмен сообщениями выполняются через официальные веб-версии.
+- Работу функций и особенности конкретного устройства необходимо проверять на целевом телефоне Android.
+- APK, созданный этим сценарием сборки, подписан отладочным ключом. Его можно установить для личного использования и проверки, но эта подпись не предназначена для публикации в Google Play.
 
-## Install
+## Установка
 
-Download `Telemax.apk` from the Assets section below and install it on your Android device. If Android blocks installation, allow installs for the browser or file manager used to open the APK.
+Скачайте `Telemax.apk` в разделе Assets ниже и установите его на устройство Android. Если Android блокирует установку, разрешите установку приложений для браузера или файлового менеджера, из которого открывается APK.
