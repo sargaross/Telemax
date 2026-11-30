@@ -54,7 +54,7 @@ Telemax can mirror system notifications posted by the installed Android apps:
 - Telegram: `org.telegram.messenger` (plus its beta/web package variants).
 - MAX: `ru.oneme.app`.
 
-Tap the gear button in Telemax, enable **Notification access** in Android settings, and allow Telemax to post notifications. On Android 13 and newer, the separate notification-display permission is also required.
+On first launch, Telemax opens Android's **Notification access** settings if access has not yet been granted. Enable Telemax there, then return to the app. On Android 13 and newer, Telemax requests the separate notification-display permission after notification-listener access is enabled. Android requires the user to grant notification-listener access manually in system settings; an app cannot grant this special access itself.
 
 The Android notification-listener service is managed by the operating system and can receive supported app notifications while Telemax's activity is closed. Telemax filters events to the package names above and does not store notification contents. Android grants notification-listener access at device level, so the service technically receives callbacks for other apps too, but ignores them.
 
