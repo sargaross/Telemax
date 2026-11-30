@@ -12,7 +12,7 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="Telemax"
-        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:theme="@style/TelemaxTheme"
         android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
