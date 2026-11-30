@@ -56,6 +56,7 @@ class MainActivity : Activity() {
     private val uiHandler = Handler(Looper.getMainLooper())
     private var navHidden = false
     private var navSuppressedByComposer = false
+    private var navSuppressedByMediaViewer = false
     private var imeVisible = false
     private var navHideTask: Runnable? = null
     private var pendingWebPermissionRequest: PermissionRequest? = null
@@ -455,6 +456,7 @@ class MainActivity : Activity() {
 
     private fun select(service: Service, animate: Boolean = false) {
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        navSuppressedByMediaViewer = false
         navSuppressedByComposer = false
         if (::telegramView.isInitialized) {
             telegramView.evaluateJavascript("window.__telemaxResetComposer && window.__telemaxResetComposer()", null)
@@ -573,8 +575,16 @@ class MainActivity : Activity() {
         fun mediaViewerChanged(visible: Boolean, serviceName: String) {
             runOnUiThread {
                 if (serviceName != active.name) return@runOnUiThread
+                navSuppressedByMediaViewer = visible
                 requestedOrientation = if (visible) ActivityInfo.SCREEN_ORIENTATION_SENSOR
                     else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                if (visible) {
+                    navHideTask?.let(uiHandler::removeCallbacks)
+                    navHideTask = null
+                    hideNavBar()
+                } else if (!navSuppressedByComposer && !imeVisible) {
+                    revealNavBar()
+                }
             }
         }
 
@@ -766,7 +776,7 @@ class MainActivity : Activity() {
     }
 
     private fun revealNavBar() {
-        if (navSuppressedByComposer) return
+        if (navSuppressedByComposer || navSuppressedByMediaViewer) return
         navHideTask?.let(uiHandler::removeCallbacks)
         navHideTask = null
         if (!navHidden) {
