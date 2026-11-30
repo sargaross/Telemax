@@ -32,7 +32,6 @@ function createServiceView(key) {
   const view = new WebContentsView({
     webPreferences: {
       partition: service.partition,
-      preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true
