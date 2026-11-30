@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Canvas
@@ -76,6 +77,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         applyThemePalette()
         hideStatusBar()
         CookieManager.getInstance().setAcceptCookie(true)
@@ -325,6 +327,7 @@ class MainActivity : Activity() {
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
                     installComposerDetection(view)
+                    installMediaViewerDetection(view, service)
                 }
 
                 override fun shouldOverrideUrlLoading(
@@ -451,6 +454,7 @@ class MainActivity : Activity() {
     }
 
     private fun select(service: Service, animate: Boolean = false) {
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         navSuppressedByComposer = false
         if (::telegramView.isInitialized) {
             telegramView.evaluateJavascript("window.__telemaxResetComposer && window.__telemaxResetComposer()", null)
@@ -566,6 +570,15 @@ class MainActivity : Activity() {
 
     private inner class NavBridge {
         @JavascriptInterface
+        fun mediaViewerChanged(visible: Boolean, serviceName: String) {
+            runOnUiThread {
+                if (serviceName != active.name) return@runOnUiThread
+                requestedOrientation = if (visible) ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                    else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            }
+        }
+
+        @JavascriptInterface
         fun composerActive() {
             runOnUiThread {
                 navSuppressedByComposer = true
@@ -667,6 +680,71 @@ class MainActivity : Activity() {
               observer.observe(document.documentElement, {subtree:true, childList:true, attributes:true, attributeFilter:['aria-label','title','class','data-testid']});
             })();
         """.trimIndent()
+        view.evaluateJavascript(script, null)
+    }
+
+
+    private fun installMediaViewerDetection(view: WebView, service: Service) {
+        val script = """
+            (function() {
+              if (window.__telemaxMediaViewerDetection) return;
+              window.__telemaxMediaViewerDetection = true;
+              var bridge = window.TelemaxNav;
+              var lastState = false;
+              var timer = null;
+              function visible(el) {
+                if (!el || !el.getClientRects().length) return false;
+                var s = getComputedStyle(el);
+                return s.display !== 'none' && s.visibility !== 'hidden' && Number(s.opacity) > 0.02;
+              }
+              function mediaViewerOpen() {
+                if (document.fullscreenElement) return true;
+                var video = document.querySelector('video');
+                if (video && visible(video) && video.webkitDisplayingFullscreen) return true;
+                var explicit = document.querySelector(
+                  '.media-viewer, .MediaViewer, .media-viewer-whole, .attachment-viewer, ' +
+                  '[data-testid*="media-viewer"], [class*="MediaViewer"]'
+                );
+                if (visible(explicit) && explicit.querySelector('img, video')) return true;
+                var vw = window.innerWidth, vh = window.innerHeight;
+                var nodes = document.querySelectorAll('div, [role="dialog"], section');
+                for (var i = 0; i < nodes.length; i++) {
+                  var root = nodes[i];
+                  if (!visible(root)) continue;
+                  var style = getComputedStyle(root);
+                  if (style.position !== 'fixed' && root.getAttribute('role') !== 'dialog') continue;
+                  var r = root.getBoundingClientRect();
+                  if (r.width * r.height < vw * vh * 0.42) continue;
+                  var media = root.querySelectorAll('img, video');
+                  for (var j = 0; j < media.length; j++) {
+                    if (!visible(media[j])) continue;
+                    var mr = media[j].getBoundingClientRect();
+                    if (mr.width * mr.height >= vw * vh * 0.12) return true;
+                  }
+                }
+                return false;
+              }
+              function check() {
+                var state = mediaViewerOpen();
+                if (state !== lastState) {
+                  lastState = state;
+                  if (bridge) bridge.mediaViewerChanged(state, '__SERVICE_NAME__');
+                }
+              }
+              document.addEventListener('fullscreenchange', check, true);
+              document.addEventListener('webkitfullscreenchange', check, true);
+              new MutationObserver(function() {
+                clearTimeout(timer);
+                timer = setTimeout(check, 120);
+              }).observe(document.documentElement, {
+                subtree:true, childList:true, attributes:true,
+                attributeFilter:['class','style','aria-hidden','aria-label']
+              });
+              window.addEventListener('resize', check, true);
+              setInterval(check, 800);
+              check();
+            })();
+        """.trimIndent().replace("__SERVICE_NAME__", service.name)
         view.evaluateJavascript(script, null)
     }
 
