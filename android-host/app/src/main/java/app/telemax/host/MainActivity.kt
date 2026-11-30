@@ -1014,12 +1014,19 @@ class MainActivity : Activity() {
               function applyScrollState() {
                 if (!button) button = findButton();
                 if (!button) return;
-                button.style.setProperty('opacity', scrolling ? '0' : '1', 'important');
-                button.style.setProperty('visibility', scrolling ? 'hidden' : 'visible', 'important');
-                button.style.setProperty('pointer-events', scrolling ? 'none' : 'auto', 'important');
+                var inChat = !!(window.__telemaxIsChatOpen && window.__telemaxIsChatOpen());
+                var hidden = scrolling || inChat;
+                button.style.setProperty('opacity', hidden ? '0' : '1', 'important');
+                button.style.setProperty('visibility', hidden ? 'hidden' : 'visible', 'important');
+                button.style.setProperty('pointer-events', hidden ? 'none' : 'auto', 'important');
               }
               document.addEventListener('scroll', function() {
-                if (window.__telemaxIsChatOpen && window.__telemaxIsChatOpen()) return;
+                if (window.__telemaxIsChatOpen && window.__telemaxIsChatOpen()) {
+                  scrolling = false;
+                  clearTimeout(scrollTimer);
+                  applyScrollState();
+                  return;
+                }
                 scrolling = true;
                 applyScrollState();
                 clearTimeout(scrollTimer);
