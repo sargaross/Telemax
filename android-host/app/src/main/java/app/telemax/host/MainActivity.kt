@@ -81,28 +81,14 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        val brandColumn = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-
         val brand = TextView(this).apply {
-            text = "telemax"
-            textSize = 21f
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            text = "Telemax"
+            textSize = 24f
+            typeface = Typeface.create("sans-serif-rounded", Typeface.BOLD)
             setTextColor(Color.WHITE)
-            letterSpacing = -0.02f
+            letterSpacing = -0.035f
+            includeFontPadding = false
         }
-
-        val subtitle = TextView(this).apply {
-            text = "YOUR MESSENGERS, ONE PLACE"
-            textSize = 9f
-            letterSpacing = 0.12f
-            setTextColor(mutedText)
-            setPadding(1, dp(2), 0, 0)
-        }
-
-        brandColumn.addView(brand)
-        brandColumn.addView(subtitle)
 
         refresh = TextView(this).apply {
             text = "↻"
@@ -118,7 +104,7 @@ class MainActivity : Activity() {
             }
         }
 
-        topLine.addView(brandColumn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        topLine.addView(brand, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         topLine.addView(refresh, LinearLayout.LayoutParams(dp(42), dp(42)))
 
         val switcher = LinearLayout(this).apply {
@@ -200,9 +186,11 @@ class MainActivity : Activity() {
 
     private fun makeTab(label: String): TextView = TextView(this).apply {
         text = label
-        textSize = 14f
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        textSize = 15f
+        typeface = Typeface.create("sans-serif-rounded", Typeface.BOLD)
+        letterSpacing = -0.015f
         gravity = Gravity.CENTER
+        includeFontPadding = false
         setTextColor(mutedText)
         background = roundedDrawable(Color.TRANSPARENT, dp(12))
         isClickable = true
