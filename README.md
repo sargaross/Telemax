@@ -92,6 +92,14 @@ For this reason, cross-service forwarding is not implemented. Reverse-engineered
 - Keep service sessions isolated.
 - Add permissions only for a tested, user-initiated feature.
 
+## Licensing
+
+- Original Telemax-authored materials are proprietary and are covered by [LICENSE-TELEMAX](LICENSE-TELEMAX). No copying, modification, redistribution, sublicensing or commercial use is permitted without prior written permission, except where mandatory law provides otherwise.
+- The repository-level [LICENSE](LICENSE) is the upstream GNU GPL-2.0 license and applies to the Telegram-derived source where applicable. Telegram-derived files and other third-party materials are not relicensed by LICENSE-TELEMAX.
+- Check the license notices in individual files and upstream directories before reusing any code.
+
+The first public preview is published as the GitHub pre-release [Telemax 0.1.0](https://github.com/sargaross/Telemax/releases/tag/v0.1.0).
+
 ## Development status and contributions
 
 The project is under active development. Treat the current implementation as an experimental scaffold, not a production-ready messenger. Test changes on a physical Android device before describing a feature as working.
