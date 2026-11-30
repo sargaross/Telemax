@@ -42,6 +42,8 @@ jobs:
         run: cp android-host/app/build/outputs/apk/debug/app-debug.apk Telemax-0.1.0.apk
       - name: Публикация выпуска на GitHub
         uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.TELEMAX_RELEASE_TOKEN }}
         with:
           tag_name: v0.1.0
           target_commitish: master
