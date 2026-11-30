@@ -224,7 +224,7 @@ class MainActivity : Activity() {
         val navParams = FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(62), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
         ).apply {
-            setMargins(dp(18), dp(5), dp(18), dp(76))
+            setMargins(dp(18), dp(5), dp(18), dp(9))
         }
         content.addView(navBar, navParams)
         setContentView(root)
