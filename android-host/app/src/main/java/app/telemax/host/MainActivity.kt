@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.os.Build
 import android.provider.Settings
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -34,8 +35,9 @@ class MainActivity : Activity() {
     private lateinit var content: FrameLayout
     private lateinit var telegramView: WebView
     private lateinit var maxView: WebView
-    private lateinit var telegramTab: TextView
-    private lateinit var maxTab: TextView
+    private lateinit var brand: TextView
+    private var swipeStartX = 0f
+    private var swipeStartY = 0f
     private lateinit var progress: ProgressBar
     private var active = Service.TELEGRAM
     private var pendingWebPermissionRequest: PermissionRequest? = null
@@ -80,8 +82,8 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        val brand = TextView(this).apply {
-            text = "Telemax"
+        brand = TextView(this).apply {
+            text = "Telemax · Telegram"
             textSize = 24f
             typeface = Typeface.create("sans-serif-rounded", Typeface.BOLD)
             setTextColor(Color.WHITE)
@@ -91,24 +93,7 @@ class MainActivity : Activity() {
 
         topLine.addView(brand, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
-        val switcher = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            background = roundedDrawable(panelColor, dp(16))
-            setPadding(dp(4), dp(4), dp(4), dp(4))
-        }
-
-        telegramTab = makeTab("Telegram")
-        maxTab = makeTab("MAX")
-        switcher.addView(telegramTab, LinearLayout.LayoutParams(0, dp(42), 1f))
-        switcher.addView(maxTab, LinearLayout.LayoutParams(0, dp(42), 1f))
-
         header.addView(topLine)
-        header.addView(switcher, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(50)
-        ).apply {
-            topMargin = dp(14)
-        })
 
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
@@ -133,8 +118,6 @@ class MainActivity : Activity() {
         ))
         setContentView(root)
 
-        telegramTab.setOnClickListener { select(Service.TELEGRAM) }
-        maxTab.setOnClickListener { select(Service.MAX) }
     }
 
     private fun requestNotificationAccessOnLaunch() {
@@ -166,19 +149,6 @@ class MainActivity : Activity() {
             MessengerNotificationListener.SOURCE_MAX
         ) Service.MAX else Service.TELEGRAM
         select(target)
-    }
-
-    private fun makeTab(label: String): TextView = TextView(this).apply {
-        text = label
-        textSize = 15f
-        typeface = Typeface.create("sans-serif-rounded", Typeface.BOLD)
-        letterSpacing = -0.015f
-        gravity = Gravity.CENTER
-        includeFontPadding = false
-        setTextColor(mutedText)
-        background = roundedDrawable(Color.TRANSPARENT, dp(12))
-        isClickable = true
-        isFocusable = true
     }
 
     private fun roundedDrawable(color: Int, radius: Int) = GradientDrawable().apply {
@@ -223,6 +193,23 @@ class MainActivity : Activity() {
                     }
                     return true
                 }
+            }
+            setOnTouchListener { _, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        swipeStartX = event.x
+                        swipeStartY = event.y
+                    }
+                    MotionEvent.ACTION_UP -> {
+                        val dx = event.x - swipeStartX
+                        val dy = event.y - swipeStartY
+                        if (kotlin.math.abs(dx) > dp(90) && kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.4f) {
+                            if (dx < 0 && active == Service.TELEGRAM) select(Service.MAX, true)
+                            else if (dx > 0 && active == Service.MAX) select(Service.TELEGRAM, true)
+                        }
+                    }
+                }
+                false
             }
             webChromeClient = object : WebChromeClient() {
                 override fun onPermissionRequest(request: PermissionRequest) {
@@ -319,12 +306,18 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun select(service: Service) {
+    private fun select(service: Service, animate: Boolean = false) {
+        if (active == service && telegramView.visibility == View.VISIBLE) return
+        val target = if (service == Service.TELEGRAM) telegramView else maxView
         active = service
         telegramView.visibility = if (service == Service.TELEGRAM) View.VISIBLE else View.GONE
         maxView.visibility = if (service == Service.MAX) View.VISIBLE else View.GONE
-        updateTab(telegramTab, service == Service.TELEGRAM)
-        updateTab(maxTab, service == Service.MAX)
+        brand.text = if (service == Service.TELEGRAM) "Telemax · Telegram" else "Telemax · MAX"
+        brand.contentDescription = "Telemax, " + service.title + ". Swipe horizontally to switch messenger."
+        if (animate) {
+            target.alpha = 0f
+            target.animate().alpha(1f).setDuration(180).start()
+        } else target.alpha = 1f
         val currentProgress = currentWebView().progress
         progress.progress = currentProgress
         progress.visibility = if (currentProgress in 1..99) View.VISIBLE else View.GONE
