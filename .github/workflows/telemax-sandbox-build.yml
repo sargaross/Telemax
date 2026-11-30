@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - master
+      - classic
     paths:
       - "android-host-sandbox/**"
       - ".github/workflows/telemax-sandbox-build.yml"
