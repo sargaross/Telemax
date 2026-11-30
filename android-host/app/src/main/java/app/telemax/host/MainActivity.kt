@@ -5,6 +5,9 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -12,6 +15,7 @@ import android.os.Bundle
 import android.os.Build
 import android.provider.Settings
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -37,10 +41,14 @@ class MainActivity : Activity() {
     private lateinit var telegramView: WebView
     private lateinit var maxView: WebView
     private lateinit var brand: TextView
-    private lateinit var telegramTab: TextView
-    private lateinit var maxTab: TextView
+    private lateinit var telegramTab: LinearLayout
+    private lateinit var maxTab: LinearLayout
+    private lateinit var navBar: LinearLayout
     private lateinit var progress: ProgressBar
     private var active = Service.TELEGRAM
+    private var navDownX = 0f
+    private var navDragging = false
+    private var navOrigin = Service.TELEGRAM
     private var pendingWebPermissionRequest: PermissionRequest? = null
     private var pendingWebPermissionNames: Array<String> = emptyArray()
 
@@ -97,25 +105,6 @@ class MainActivity : Activity() {
 
         header.addView(topLine)
 
-        val tabs = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(dp(4), dp(4), dp(4), dp(4))
-            background = roundedDrawable(panelColor, dp(14))
-        }
-
-        telegramTab = createTab("Telegram") {
-            select(Service.TELEGRAM, true)
-        }
-        maxTab = createTab("MAX") {
-            select(Service.MAX, true)
-        }
-        tabs.addView(telegramTab, LinearLayout.LayoutParams(0, dp(42), 1f))
-        tabs.addView(maxTab, LinearLayout.LayoutParams(0, dp(42), 1f))
-        val tabsParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(50)
-        ).apply { topMargin = dp(12) }
-        header.addView(tabs, tabsParams)
 
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
@@ -138,6 +127,25 @@ class MainActivity : Activity() {
         root.addView(content, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
+
+        navBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            background = roundedDrawable(Color.rgb(17, 26, 39), dp(22))
+            elevation = dp(10).toFloat()
+        }
+        telegramTab = createNavTab(Service.TELEGRAM)
+        maxTab = createNavTab(Service.MAX)
+        navBar.addView(telegramTab, LinearLayout.LayoutParams(0, dp(58), 1f))
+        navBar.addView(maxTab, LinearLayout.LayoutParams(0, dp(58), 1f))
+        val navParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(74)
+        ).apply {
+            setMargins(dp(16), dp(8), dp(16), dp(10))
+        }
+        root.addView(navBar, navParams)
+        installNavDragGesture()
         setContentView(root)
 
     }
@@ -164,7 +172,7 @@ class MainActivity : Activity() {
             .setTitle("Добро пожаловать в Telemax")
             .setMessage(
                 "Telemax открывает Telegram и MAX в одном приложении.\n\n" +
-                    "• Переключайтесь между Telegram и MAX с помощью вкладок вверху.\n" +
+                    "• Переключайтесь между Telegram и MAX с помощью панели внизу.\n" +
                     "• Войдите в каждый сервис под своей учётной записью.\n" +
                     "• Для копий уведомлений разрешите Telemax доступ к уведомлениям Android.\n\n" +
                     "Важно: переписки и функции мессенджеров предоставляет их веб-версия."
@@ -372,8 +380,21 @@ class MainActivity : Activity() {
     }
 
     private fun select(service: Service, animate: Boolean = false) {
+        if (active == service && telegramView.visibility == View.VISIBLE && maxView.visibility == View.GONE ||
+            active == service && maxView.visibility == View.VISIBLE && telegramView.visibility == View.GONE
+        ) {
+            updateTab(telegramTab, service == Service.TELEGRAM)
+            updateTab(maxTab, service == Service.MAX)
+            return
+        }
         val target = if (service == Service.TELEGRAM) telegramView else maxView
         active = service
+        telegramView.animate().cancel()
+        maxView.animate().cancel()
+        telegramView.translationX = 0f
+        maxView.translationX = 0f
+        telegramView.alpha = 1f
+        maxView.alpha = 1f
         telegramView.visibility = if (service == Service.TELEGRAM) View.VISIBLE else View.GONE
         maxView.visibility = if (service == Service.MAX) View.VISIBLE else View.GONE
         updateTab(telegramTab, service == Service.TELEGRAM)
@@ -382,31 +403,156 @@ class MainActivity : Activity() {
         if (animate) {
             target.alpha = 0f
             target.animate().alpha(1f).setDuration(180).start()
-        } else target.alpha = 1f
+        }
         val currentProgress = currentWebView().progress
         progress.progress = currentProgress
         progress.visibility = if (currentProgress in 1..99) View.VISIBLE else View.GONE
     }
 
-    private fun createTab(title: String, onSelected: () -> Unit): TextView =
-        TextView(this).apply {
-            text = title
-            textSize = 14f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    private fun createNavTab(service: Service): LinearLayout {
+        val tab = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            includeFontPadding = false
             isClickable = true
             isFocusable = true
-            setOnClickListener { onSelected() }
+            setPadding(dp(10), 0, dp(10), 0)
         }
+        val icon = TextView(this).apply {
+            text = if (service == Service.TELEGRAM) "➤" else "M"
+            textSize = if (service == Service.TELEGRAM) 23f else 20f
+            typeface = Typeface.create("sans-serif-rounded", Typeface.BOLD)
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            rotation = if (service == Service.TELEGRAM) -35f else 0f
+        }
+        val label = TextView(this).apply {
+            text = service.title
+            textSize = 14f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            gravity = Gravity.CENTER_VERTICAL
+            includeFontPadding = false
+            setPadding(dp(8), 0, 0, 0)
+        }
+        tab.addView(icon, LinearLayout.LayoutParams(dp(26), dp(30)))
+        tab.addView(label, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        tab.tag = listOf(icon, label)
+        tab.setOnClickListener { select(service, true) }
+        return tab
+    }
 
-    private fun updateTab(tab: TextView, selected: Boolean) {
+    private fun updateTab(tab: LinearLayout, selected: Boolean) {
         tab.background = roundedDrawable(
             if (selected) selectedColor else Color.TRANSPARENT,
-            dp(12)
+            dp(17)
         )
-        tab.setTextColor(if (selected) Color.WHITE else mutedText)
-        tab.alpha = if (selected) 1f else 0.82f
+        val children = tab.tag as? List<*> ?: return
+        val icon = children.getOrNull(0) as? TextView ?: return
+        val label = children.getOrNull(1) as? TextView ?: return
+        icon.setTextColor(if (selected) Color.WHITE else mutedText)
+        label.setTextColor(if (selected) Color.WHITE else mutedText)
+        tab.alpha = if (selected) 1f else 0.78f
+    }
+
+    private fun installNavDragGesture() {
+        val touchListener = View.OnTouchListener { view, event ->
+            val width = content.width.toFloat().coerceAtLeast(1f)
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    navDownX = event.rawX
+                    navOrigin = active
+                    navDragging = false
+                    view.parent?.requestDisallowInterceptTouchEvent(true)
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - navDownX
+                    if (!navDragging && kotlin.math.abs(dx) > dp(8)) navDragging = true
+                    if (navDragging) {
+                        val towardMax = (navOrigin == Service.TELEGRAM && dx > 0) ||
+                            (navOrigin == Service.MAX && dx < 0)
+                        val destination = if (towardMax) Service.MAX else Service.TELEGRAM
+                        if (destination != navOrigin) {
+                            val distance = kotlin.math.abs(dx).coerceAtMost(width)
+                            val fraction = (distance / width).coerceIn(0f, 1f)
+                            val outgoing = if (navOrigin == Service.TELEGRAM) telegramView else maxView
+                            val incoming = if (destination == Service.TELEGRAM) telegramView else maxView
+                            outgoing.visibility = View.VISIBLE
+                            incoming.visibility = View.VISIBLE
+                            outgoing.translationX = if (navOrigin == Service.TELEGRAM) -distance else distance
+                            incoming.translationX = if (destination == Service.TELEGRAM) -width + distance else width - distance
+                            outgoing.alpha = 1f - fraction * 0.12f
+                            incoming.alpha = 0.88f + fraction * 0.12f
+                        } else {
+                            resetNavPreview()
+                        }
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    val dx = event.rawX - navDownX
+                    val destination = if (
+                        (navOrigin == Service.TELEGRAM && dx > dp(42)) ||
+                        (navOrigin == Service.MAX && dx < -dp(42))
+                    ) {
+                        if (navOrigin == Service.TELEGRAM) Service.MAX else Service.TELEGRAM
+                    } else navOrigin
+                    val wasDrag = navDragging
+                    navDragging = false
+                    if (wasDrag) {
+                        if (destination != navOrigin) {
+                            settleNavPreview(destination)
+                        } else {
+                            settleNavPreview(navOrigin)
+                        }
+                    } else {
+                        resetNavPreview()
+                        if (event.actionMasked == MotionEvent.ACTION_UP) {
+                            val target = if (event.rawX < view.width / 2f + view.left) Service.TELEGRAM else Service.MAX
+                            select(target, true)
+                        }
+                    }
+                    view.parent?.requestDisallowInterceptTouchEvent(false)
+                    true
+                }
+                else -> true
+            }
+        }
+        telegramTab.setOnTouchListener(touchListener)
+        maxTab.setOnTouchListener(touchListener)
+    }
+
+    private fun resetNavPreview() {
+        telegramView.animate().cancel()
+        maxView.animate().cancel()
+        telegramView.translationX = 0f
+        maxView.translationX = 0f
+        telegramView.alpha = 1f
+        maxView.alpha = 1f
+        telegramView.visibility = if (active == Service.TELEGRAM) View.VISIBLE else View.GONE
+        maxView.visibility = if (active == Service.MAX) View.VISIBLE else View.GONE
+    }
+
+    private fun settleNavPreview(destination: Service) {
+        val outgoing = if (navOrigin == Service.TELEGRAM) telegramView else maxView
+        val incoming = if (destination == Service.TELEGRAM) telegramView else maxView
+        val width = content.width.toFloat().coerceAtLeast(1f)
+        if (destination == navOrigin) {
+            resetNavPreview()
+            return
+        }
+        incoming.visibility = View.VISIBLE
+        val destinationSign = if (destination == Service.MAX) 1f else -1f
+        incoming.animate().translationX(0f).alpha(1f).setDuration(170).start()
+        outgoing.animate()
+            .translationX(-destinationSign * width)
+            .alpha(0.88f)
+            .setDuration(170)
+            .withEndAction {
+                select(destination)
+            }
+            .start()
     }
 
     private fun currentWebView(): WebView =
