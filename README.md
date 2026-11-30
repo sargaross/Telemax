@@ -62,11 +62,11 @@ android-host/app/build/outputs/apk/debug/app-debug.apk
 
 The GitHub Actions workflow runs for relevant changes on `master` and pull requests targeting `master`. After a successful run, download the `telemax-android-debug-apk` artifact from that workflow run.
 
-## Repository layout
+## Two Android variants\n\n- **Telemax Classic** (`android-host/`) remains the original two-service WebView app with horizontal swipe switching. Its source and build workflow are kept separate from Unified.\n- **Telemax Unified** (`android-unified/`) is a separate native Android app with one combined inbox UI, search, source labels and filters. It has a distinct application ID (`app.telemax.unified`) and can be installed alongside Classic. The current Unified build is a sample-data prototype; real account integrations and sending are not connected.\n\nEach variant has its own Android build workflow and APK artifact.\n\n## Repository layout
 
 | Path | Purpose |
 |---|---|
-| `android-host/` | Standalone Kotlin Android application |
+| `android-host/` | Telemax Classic: standalone Kotlin Android application |\n| `android-unified/` | Telemax Unified: separate native Android application |
 | `telemax-prototype/` | Browser-based UI prototype for layout and interaction review |
 | `docs/PRODUCT_DIRECTION.md` | Product scope and implementation decisions |
 | `docs/PLATFORM_ARCHITECTURE.md` | Android architecture and validation requirements |
@@ -113,4 +113,4 @@ See [Android host instructions](android-host/README.md) and [platform architectu
 
 ## Upstream source
 
-This repository also contains source code inherited from the [official Telegram Android repository](https://github.com/DrKLO/Telegram). Telegram's own source, build instructions and licensing requirements apply to those upstream directories. Telemax-specific development currently takes place in `android-host/` and the project documentation.
+This repository also contains source code inherited from the [official Telegram Android repository](https://github.com/DrKLO/Telegram). Telegram's own source, build instructions and licensing requirements apply to those upstream directories. Telemax-specific development takes place in `android-host/` (Classic), `android-unified/` (Unified) and the project documentation.
