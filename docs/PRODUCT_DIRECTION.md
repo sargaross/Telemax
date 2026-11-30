@@ -1,30 +1,34 @@
-# Telemax — product direction
+# Telemax — направление развития продукта
 
-## Decision record
-- Platform: Android phones only.
-- Primary value: fast switching between Telegram and MAX.
-- Navigation: two persistent tabs, Telegram and MAX.
-- Cross-service forwarding: manual, initiated from a specific message and confirmed by the user.
+## Зафиксированные решения
 
-## UX requirements
-- Switching tabs must not require reopening the app or repeating sign-in when the service permits persistent sessions.
-- Each service keeps its own session boundary and account state.
-- The active service is always visually obvious.
-- The interface is designed for phone screens, touch input, portrait orientation and Android system insets.
-- Forwarding starts from a message action, asks for a destination, previews the selected content, and requires confirmation.
-- Show a clear unavailable state if a service integration cannot legally or technically deliver the message. Never silently copy or claim delivery.
+- Платформа: только телефоны Android.
+- Основная ценность: быстрое переключение между Telegram и MAX.
+- Навигация: две постоянные вкладки — Telegram и MAX.
+- Пересылка между сервисами: вручную, из конкретного сообщения и только после подтверждения пользователя.
 
-## Implementation sequence
-1. Validate the phone-sized tabbed UI prototype.
-2. Build the native Kotlin Android host with independent WebView sessions.
-3. Validate Telegram and MAX authentication/session behavior on physical Android devices.
-4. Implement reliable service switching, process recreation and independent session clearing.
-5. Investigate supported forwarding routes. Telegram MTProto is available to third-party clients under its requirements; MAX's public API is bot-focused and does not currently establish arbitrary personal-account messaging access.
-6. Enable only forwarding paths proven to work with supported APIs.
+## Требования к интерфейсу
 
-## Non-goals
-- Windows, macOS, Linux or browser desktop applications.
-- Merging both inboxes into one timeline.
-- Automatic message mirroring.
-- Claiming full feature parity for calls, notifications, media, or background delivery before platform validation.
-- Using undocumented/private endpoints or collecting account credentials outside the services' supported login flows.
+- Переключение вкладок не должно требовать повторного открытия приложения или повторного входа, если сервис поддерживает сохранение сеанса.
+- Для каждого сервиса должны быть отдельные границы сеанса и состояние учётной записи.
+- Активный сервис всегда должен быть очевиден.
+- Интерфейс рассчитан на экраны телефонов, сенсорное управление, портретную ориентацию и системные отступы Android.
+- Пересылка начинается с действия над сообщением, предлагает выбрать получателя, показывает предварительный просмотр содержимого и требует подтверждения.
+- Если интеграция сервиса не может законно или технически доставить сообщение, нужно явно показать недоступность функции. Нельзя незаметно копировать сообщение или утверждать, что оно доставлено.
+
+## Последовательность реализации
+
+1. Проверить прототип интерфейса с вкладками на экране телефона.
+2. Создать нативную оболочку Android на Kotlin с независимыми сеансами WebView.
+3. Проверить вход и сохранение сеансов Telegram и MAX на физических устройствах Android.
+4. Обеспечить надёжное переключение сервисов, восстановление после пересоздания процесса и независимую очистку сеансов.
+5. Изучить поддерживаемые способы пересылки. Telegram MTProto доступен сторонним клиентам при соблюдении требований платформы; публичный API MAX ориентирован на ботов и пока не подтверждает произвольный обмен сообщениями от имени личного аккаунта.
+6. Включать только те способы пересылки, работа которых подтверждена через поддерживаемые API.
+
+## Что не входит в задачи проекта
+
+- Приложения для Windows, macOS, Linux или настольных браузеров.
+- Объединение обеих переписок в одну ленту.
+- Автоматическое копирование сообщений.
+- Заявления о полном соответствии по звонкам, уведомлениям, медиафайлам или фоновой доставке до проверки на целевой платформе.
+- Использование недокументированных или закрытых конечных точек, а также сбор учётных данных вне поддерживаемых сценариев входа сервисов.
