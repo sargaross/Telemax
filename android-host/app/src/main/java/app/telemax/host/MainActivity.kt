@@ -79,6 +79,7 @@ class MainActivity : Activity() {
         private const val FILE_CHOOSER_REQUEST = 4101
         private const val WEB_PERMISSION_REQUEST = 4102
         private const val NOTIFICATION_PERMISSION_REQUEST = 4103
+        private const val STARTUP_MEDIA_PERMISSION_REQUEST = 4104
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -95,6 +96,7 @@ class MainActivity : Activity() {
         navBar.bringToFront()
         select(if (intent.getStringExtra(MessengerNotificationListener.EXTRA_SOURCE) == MessengerNotificationListener.SOURCE_MAX) Service.MAX else Service.TELEGRAM)
         installNavAutoHide()
+        requestMediaPermissionsOnLaunch()
         showFirstLaunchGuideIfNeeded()
     }
 
@@ -286,6 +288,22 @@ class MainActivity : Activity() {
                     .setNegativeButton("Позже", null)
                     .show()
             }
+        }
+    }
+
+    private fun requestMediaPermissionsOnLaunch() {
+        val missingPermissions = arrayOf(
+            android.Manifest.permission.RECORD_AUDIO,
+            android.Manifest.permission.CAMERA
+        ).filter {
+            checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
+        }
+
+        if (missingPermissions.isNotEmpty()) {
+            requestPermissions(
+                missingPermissions.toTypedArray(),
+                STARTUP_MEDIA_PERMISSION_REQUEST
+            )
         }
     }
 
