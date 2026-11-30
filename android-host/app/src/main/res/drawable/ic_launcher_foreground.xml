@@ -4,64 +4,72 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Broadcast waves -->
-    <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeAlpha="0.88"
-        android:strokeWidth="4.2"
-        android:strokeLineCap="round"
-        android:pathData="M30,31 C23,38 20,46 20,54" />
-    <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeAlpha="0.88"
-        android:strokeWidth="4.2"
-        android:strokeLineCap="round"
-        android:pathData="M78,31 C85,38 88,46 88,54" />
-    <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeAlpha="0.68"
-        android:strokeWidth="3.2"
-        android:strokeLineCap="round"
-        android:pathData="M38,38 C34,43 32,48 32,54" />
-    <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeAlpha="0.68"
-        android:strokeWidth="3.2"
-        android:strokeLineCap="round"
-        android:pathData="M70,38 C74,43 76,48 76,54" />
+    <!-- Scale the complete artwork into the adaptive-icon safe zone. -->
+    <group
+        android:scaleX="0.66"
+        android:scaleY="0.66"
+        android:pivotX="54"
+        android:pivotY="54">
 
-    <!-- Television tower spire -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M52,19 C52,16 56,16 56,19 L57,39 L51,39 Z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M48,38 C48,35 60,35 60,38 L61,42 C61,44 47,44 47,42 Z" />
+        <!-- Broadcast waves -->
+        <path
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeAlpha="0.88"
+            android:strokeWidth="4.2"
+            android:strokeLineCap="round"
+            android:pathData="M30,31 C23,38 20,46 20,54" />
+        <path
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeAlpha="0.88"
+            android:strokeWidth="4.2"
+            android:strokeLineCap="round"
+            android:pathData="M78,31 C85,38 88,46 88,54" />
+        <path
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeAlpha="0.68"
+            android:strokeWidth="3.2"
+            android:strokeLineCap="round"
+            android:pathData="M38,38 C34,43 32,48 32,54" />
+        <path
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeAlpha="0.68"
+            android:strokeWidth="3.2"
+            android:strokeLineCap="round"
+            android:pathData="M70,38 C74,43 76,48 76,54" />
 
-    <!-- Observation deck -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M39,47 C39,41 69,41 69,47 L69,51 C69,57 39,57 39,51 Z" />
-    <path
-        android:fillColor="#229ED9"
-        android:pathData="M42,48 C47,45 61,45 66,48 C61,52 47,52 42,48 Z" />
+        <!-- Television tower spire -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M52,19 C52,16 56,16 56,19 L57,39 L51,39 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M48,38 C48,35 60,35 60,38 L61,42 C61,44 47,44 47,42 Z" />
 
-    <!-- Tapered lattice tower -->
-    <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="5.2"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M43,55 L32,83 M65,55 L76,83 M32,83 L76,83" />
-    <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="3.4"
-        android:strokeLineCap="round"
-        android:pathData="M39,65 L69,76 M69,65 L39,76" />
+        <!-- Observation deck -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M39,47 C39,41 69,41 69,47 L69,51 C69,57 39,57 39,51 Z" />
+        <path
+            android:fillColor="#229ED9"
+            android:pathData="M42,48 C47,45 61,45 66,48 C61,52 47,52 42,48 Z" />
+
+        <!-- Tapered lattice tower -->
+        <path
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="5.2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M43,55 L32,83 M65,55 L76,83 M32,83 L76,83" />
+        <path
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="3.4"
+            android:strokeLineCap="round"
+            android:pathData="M39,65 L69,76 M69,65 L39,76" />
+    </group>
 </vector>
