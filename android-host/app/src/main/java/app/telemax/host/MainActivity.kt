@@ -731,8 +731,10 @@ class MainActivity : Activity() {
                     navRevealTask = null
                     hideNavBar()
                 } else if (!navSuppressedByMediaViewer && !imeVisible) {
-                    navSuppressedByComposer = false
-                    revealNavBar()
+                    // A chat transition can briefly report "closed" while the
+                    // recorder UI is changing. Never override active composer/
+                    // recording suppression from this less-specific signal.
+                    if (!navSuppressedByComposer) revealNavBar()
                 }
             }
         }
@@ -826,14 +828,22 @@ class MainActivity : Activity() {
                 return /record|microphone|voice|video message|round video|запис|голос|видео|кружок|микрофон/.test(label(node || el));
               }
               function recordingVisible() {
-                var nodes = document.querySelectorAll('[aria-label], [title]');
+                var nodes = document.querySelectorAll(
+                  '[aria-label], [title], [data-testid], button, [role="button"]'
+                );
                 for (var i = 0; i < nodes.length; i++) {
                   var node = nodes[i];
                   if (!node.getClientRects().length) continue;
+                  var rect = node.getBoundingClientRect();
+                  if (rect.bottom < window.innerHeight * 0.55) continue;
                   var style = window.getComputedStyle(node);
                   if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) continue;
-                  var s = label(node);
-                  if (/recording audio|stop recording|recording video|идет запись|идёт запись|остановить запись|запись аудио|запись видео/.test(s)) return true;
+                  var s = [
+                    label(node),
+                    node.className && String(node.className),
+                    node.getAttribute && node.getAttribute('data-state')
+                  ].filter(Boolean).join(' ').toLowerCase();
+                  if (/recording|record audio|record video|stop recording|cancel recording|voice recording|audio recording|send voice|voice message recording|record-voice|recording-voice|recording-audio|идет запись|идёт запись|остановить запись|отменить запись|запись аудио|запись видео|запись голос|голосовое сообщение/.test(s)) return true;
                 }
                 return false;
               }
