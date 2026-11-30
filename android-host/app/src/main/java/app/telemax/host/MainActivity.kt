@@ -966,6 +966,9 @@ class MainActivity : Activity() {
               if (window.__telemaxComposeButtonLift) return;
               window.__telemaxComposeButtonLift = true;
               var timer = null;
+              var scrollTimer = null;
+              var scrolling = false;
+              var button = null;
               function label(el) {
                 return [
                   el.getAttribute && el.getAttribute('aria-label'),
@@ -973,27 +976,47 @@ class MainActivity : Activity() {
                   el.getAttribute && el.getAttribute('data-testid')
                 ].filter(Boolean).join(' ').toLowerCase();
               }
-              function lift() {
+              function findButton() {
                 var nodes = document.querySelectorAll('button, [role="button"], [aria-label], [title]');
                 for (var i = 0; i < nodes.length; i++) {
                   var el = nodes[i];
                   if (!el.getClientRects().length) continue;
-                  var text = label(el);
-                  if (!/(compose|new message|new chat|write message|создать чат|новый чат|новое сообщение|написать сообщение)/.test(text)) continue;
-                  var style = getComputedStyle(el);
-                  if (style.position === 'fixed' || style.position === 'absolute') {
-                    el.style.setProperty('translate', '0 -76px', 'important');
-                  } else {
+                  if (/(compose|new message|new chat|write message|создать чат|новый чат|новое сообщение|написать сообщение)/.test(label(el))) {
+                    var style = getComputedStyle(el);
+                    if (style.position === 'fixed' || style.position === 'absolute') return el;
                     var parent = el.parentElement;
                     if (parent) {
                       var ps = getComputedStyle(parent);
-                      if (ps.position === 'fixed' || ps.position === 'absolute') {
-                        parent.style.setProperty('translate', '0 -76px', 'important');
-                      }
+                      if (ps.position === 'fixed' || ps.position === 'absolute') return parent;
                     }
                   }
                 }
+                return null;
               }
+              function lift() {
+                button = findButton();
+                if (!button) return;
+                button.style.setProperty('translate', '0 -76px', 'important');
+                button.style.setProperty('transition', 'opacity 180ms ease, visibility 180ms ease, translate 180ms ease', 'important');
+                applyScrollState();
+              }
+              function applyScrollState() {
+                if (!button) button = findButton();
+                if (!button) return;
+                button.style.setProperty('opacity', scrolling ? '0' : '1', 'important');
+                button.style.setProperty('visibility', scrolling ? 'hidden' : 'visible', 'important');
+                button.style.setProperty('pointer-events', scrolling ? 'none' : 'auto', 'important');
+              }
+              document.addEventListener('scroll', function() {
+                if (window.__telemaxIsChatOpen && window.__telemaxIsChatOpen()) return;
+                scrolling = true;
+                applyScrollState();
+                clearTimeout(scrollTimer);
+                scrollTimer = setTimeout(function() {
+                  scrolling = false;
+                  applyScrollState();
+                }, 650);
+              }, true);
               lift();
               new MutationObserver(function() {
                 clearTimeout(timer);
