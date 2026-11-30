@@ -2,6 +2,7 @@ package app.telemax.host
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -12,6 +13,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
+import android.webkit.PermissionRequest
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -35,6 +37,12 @@ class MainActivity : Activity() {
     private lateinit var progress: ProgressBar
     private lateinit var refresh: TextView
     private var active = Service.TELEGRAM
+    private var pendingWebPermissionRequest: PermissionRequest? = null
+    private var pendingWebPermissionNames: Array<String> = emptyArray()
+
+    companion object {
+        private const val WEB_PERMISSION_REQUEST = 4102
+    }
 
     private val pageBackground = Color.rgb(10, 16, 25)
     private val panelColor = Color.rgb(20, 30, 44)
@@ -196,6 +204,12 @@ class MainActivity : Activity() {
                         }) {
                         return false
                     }
+                    if (scheme == "tel") {
+                        runCatching {
+                            startActivity(Intent(Intent.ACTION_DIAL, uri))
+                        }
+                        return true
+                    }
                     if (scheme == "https" || scheme == "http") {
                         runCatching {
                             startActivity(Intent(Intent.ACTION_VIEW, uri))
@@ -205,6 +219,60 @@ class MainActivity : Activity() {
                 }
             }
             webChromeClient = object : WebChromeClient() {
+                override fun onPermissionRequest(request: PermissionRequest) {
+                    runOnUiThread {
+                        val originHost = request.origin.host?.lowercase().orEmpty()
+                        val originAllowed = service.allowedHosts.any {
+                            originHost == it || originHost.endsWith(".$it")
+                        }
+                        if (!originAllowed) {
+                            request.deny()
+                            return@runOnUiThread
+                        }
+
+                        val supportedResources = request.resources.filter {
+                            it == PermissionRequest.RESOURCE_VIDEO_CAPTURE ||
+                                it == PermissionRequest.RESOURCE_AUDIO_CAPTURE
+                        }.toTypedArray()
+                        if (supportedResources.isEmpty()) {
+                            request.deny()
+                            return@runOnUiThread
+                        }
+
+                        val requiredPermissions = buildList {
+                            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE in supportedResources) {
+                                add(android.Manifest.permission.CAMERA)
+                            }
+                            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE in supportedResources) {
+                                add(android.Manifest.permission.RECORD_AUDIO)
+                            }
+                        }
+                        val missingPermissions = requiredPermissions.filter {
+                            checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
+                        }
+
+                        pendingWebPermissionRequest?.deny()
+                        pendingWebPermissionRequest = request
+                        pendingWebPermissionNames = supportedResources
+
+                        if (missingPermissions.isEmpty()) {
+                            grantPendingWebPermissions()
+                        } else {
+                            requestPermissions(
+                                missingPermissions.toTypedArray(),
+                                WEB_PERMISSION_REQUEST
+                            )
+                        }
+                    }
+                }
+
+                override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                    if (pendingWebPermissionRequest == request) {
+                        pendingWebPermissionRequest = null
+                        pendingWebPermissionNames = emptyArray()
+                    }
+                }
+
                 override fun onProgressChanged(view: WebView, newProgress: Int) {
                     if (service == active) {
                         this@MainActivity.progress.progress = newProgress
@@ -213,6 +281,33 @@ class MainActivity : Activity() {
                 }
             }
             loadUrl(service.url)
+        }
+    }
+
+    private fun grantPendingWebPermissions() {
+        val request = pendingWebPermissionRequest ?: return
+        val resources = pendingWebPermissionNames
+        pendingWebPermissionRequest = null
+        pendingWebPermissionNames = emptyArray()
+        request.grant(resources)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != WEB_PERMISSION_REQUEST) return
+
+        val allGranted = grantResults.isNotEmpty() &&
+            grantResults.all { it == PackageManager.PERMISSION_GRANTED }
+        if (allGranted) {
+            grantPendingWebPermissions()
+        } else {
+            pendingWebPermissionRequest?.deny()
+            pendingWebPermissionRequest = null
+            pendingWebPermissionNames = emptyArray()
         }
     }
 
