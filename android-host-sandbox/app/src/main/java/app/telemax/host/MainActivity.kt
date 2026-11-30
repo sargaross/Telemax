@@ -568,18 +568,15 @@ class MainActivity : Activity() {
         <!doctype html><html lang="ru"><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
         <style>
-        *{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#17212b;font-family:Arial,sans-serif}
-        .top{height:60px;background:#fff;display:flex;align-items:center;padding:0 18px;gap:12px;border-bottom:1px solid #edf0f4}
-        .logo{width:36px;height:36px;border-radius:12px;background:$accent;color:white;display:grid;place-items:center;font-weight:bold}
-        .heading{font-size:19px;font-weight:700;flex:1}.demo{font-size:10px;letter-spacing:.7px;color:$accent;background:#edf7fd;padding:6px 9px;border-radius:20px;font-weight:700}
-        .search{margin:15px 16px 10px;background:#e9eef4;border-radius:12px;padding:12px 14px;color:#7b8794;font-size:14px}
+        *{box-sizing:border-box}body{margin:0;background:#fff;color:#17212b;font-family:Arial,sans-serif}
+        .search{margin:12px 14px 8px;background:#e9eef4;border-radius:12px;padding:12px 14px;color:#7b8794;font-size:14px}
         .section{padding:10px 18px 7px;color:#8793a1;font-size:11px;font-weight:700;letter-spacing:1px}
-        .contact{width:100%;border:0;background:transparent;display:flex;align-items:center;text-align:left;padding:12px 17px;gap:12px;min-height:76px;color:inherit}
+        .contact{width:100%;border:0;background:transparent;display:flex;align-items:center;text-align:left;padding:11px 15px;gap:12px;min-height:72px;color:inherit}
         .contact:active{background:#e8eef5}.avatar{width:49px;height:49px;border-radius:50%;display:grid;place-items:center;color:white;font-size:20px;font-weight:600;flex-shrink:0}
         .contact-main{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1;border-bottom:1px solid #edf0f4;padding-bottom:13px}
         .name{font-size:15px;font-weight:600}.preview{font-size:13px;color:#84909e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .time{font-size:11px;color:#9aa4af;align-self:flex-start;padding-top:3px}
-        .hint{margin:18px 18px 100px;padding:12px 14px;border-radius:12px;background:#eaf3fb;color:#718096;font-size:12px;line-height:1.5;text-align:center}
+        .hint{margin:16px 16px 100px;padding:12px 14px;border-radius:12px;background:#eaf3fb;color:#718096;font-size:12px;line-height:1.5;text-align:center}
         .fab{position:fixed;right:22px;bottom:26px;width:56px;height:56px;border:0;border-radius:18px;background:$accent;color:white;font-size:27px}
         .chat{display:none;position:fixed;inset:0;background:#e9eff5;z-index:5;flex-direction:column}
         .chat-head{height:62px;background:#fff;display:flex;align-items:center;padding:0 14px;gap:12px}
@@ -590,7 +587,6 @@ class MainActivity : Activity() {
         .composer{display:flex;gap:8px;padding:10px;background:#fff}.composer input{flex:1;border:0;background:#f0f3f6;border-radius:22px;padding:12px 15px;font-size:14px;outline:none}
         .send{border:0;border-radius:50%;width:43px;height:43px;background:$accent;color:white;font-size:18px}
         </style></head><body>
-        <header class="top"><div class="logo">${if (telegram) "➤" else "M"}</div><div class="heading">$title</div><span class="demo">DEMO</span></header>
         <div id="list"><div class="search">⌕ &nbsp; Поиск</div><div class="section">ПОСЛЕДНИЕ ЧАТЫ</div>$rows
         <div class="hint">Демонстрационный режим · Все контакты и сообщения вымышлены.</div>
         <button class="fab" onclick="alert('Демонстрационный режим')">＋</button></div>
@@ -605,6 +601,7 @@ class MainActivity : Activity() {
         </script></body></html>
         """.trimIndent()
     }
+
 
     private fun grantPendingWebPermissions() {
         val request = pendingWebPermissionRequest ?: return
