@@ -862,7 +862,7 @@ class MainActivity : Activity() {
                     if (!(window.__telemaxIsChatOpen && window.__telemaxIsChatOpen())) {
                       bridge.mainScrollChanged(false);
                     }
-                  }, 220);
+                  }, 650);
                 }
               }, true);
               document.addEventListener('focusin', function(e) {
@@ -1293,14 +1293,14 @@ class MainActivity : Activity() {
         navBar.alpha = 0f
         navBar.translationY = dp(18).toFloat()
         navBar.animate().cancel()
-        navBar.animate().alpha(1f).translationY(0f).setDuration(220).withLayer().start()
+        navBar.animate().alpha(1f).translationY(0f).setDuration(180).withLayer().start()
     }
 
     private fun hideNavBar(preserveWebViewInset: Boolean = false) {
         if (navHidden || isFinishing) return
         navHidden = true
         navBar.animate().cancel()
-        navBar.animate().alpha(0f).translationY(dp(18).toFloat()).setDuration(220).withLayer()
+        navBar.animate().alpha(0f).translationY(dp(18).toFloat()).setDuration(180).withLayer()
             .withEndAction {
                 if (navHidden) {
                     navBar.visibility = View.GONE
