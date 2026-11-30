@@ -1,6 +1,7 @@
 package app.telemax.host
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -55,6 +56,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        hideStatusBar()
         CookieManager.getInstance().setAcceptCookie(true)
         buildLayout()
         telegramView = createServiceView(Service.TELEGRAM)
@@ -62,7 +64,7 @@ class MainActivity : Activity() {
         content.addView(telegramView, matchParent())
         content.addView(maxView, matchParent())
         select(if (intent.getStringExtra(MessengerNotificationListener.EXTRA_SOURCE) == MessengerNotificationListener.SOURCE_MAX) Service.MAX else Service.TELEGRAM)
-        requestNotificationAccessOnLaunch()
+        showFirstLaunchGuideIfNeeded()
     }
 
     private fun buildLayout() {
@@ -120,10 +122,45 @@ class MainActivity : Activity() {
 
     }
 
-    private fun requestNotificationAccessOnLaunch() {
-        if (!MessengerNotificationListener.isAccessEnabled(this)) {
-            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-        }
+    private fun hideStatusBar() {
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            )
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideStatusBar()
+    }
+
+    private fun showFirstLaunchGuideIfNeeded() {
+        val prefs = getSharedPreferences("telemax_classic", MODE_PRIVATE)
+        if (prefs.getBoolean("first_guide_shown", false)) return
+
+        AlertDialog.Builder(this)
+            .setTitle("Добро пожаловать в Telemax")
+            .setMessage(
+                "Telemax открывает Telegram и MAX в одном приложении.\n\n" +
+                    "• Проведите пальцем влево, чтобы перейти из Telegram в MAX.\n" +
+                    "• Проведите вправо, чтобы вернуться в Telegram.\n" +
+                    "• Войдите в каждый сервис под своей учётной записью.\n" +
+                    "• Для копий уведомлений разрешите Telemax доступ к уведомлениям Android.\n\n" +
+                    "Важно: переписки и функции мессенджеров предоставляет их веб-версия."
+            )
+            .setPositiveButton("Настроить уведомления") { _, _ ->
+                prefs.edit().putBoolean("first_guide_shown", true).apply()
+                if (!MessengerNotificationListener.isAccessEnabled(this)) {
+                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                }
+            }
+            .setNegativeButton("Позже") { _, _ ->
+                prefs.edit().putBoolean("first_guide_shown", true).apply()
+            }
+            .setCancelable(false)
+            .show()
     }
 
     override fun onResume() {
