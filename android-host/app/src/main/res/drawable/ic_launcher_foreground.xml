@@ -5,36 +5,43 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Rear cyan message bubble -->
-    <path
-        android:fillColor="#07152F"
-        android:pathData="M17,34 C17,23.5 25.5,15 36,15 H67 C77.5,15 86,23.5 86,34 V49 C86,59.5 77.5,68 67,68 H45 L29,80 V68 C22,65.5 17,58.2 17,49 Z" />
-    <path android:pathData="M19,32 C19,23.7 25.7,17 34,17 H66 C74.3,17 81,23.7 81,32 V47 C81,55.3 74.3,62 66,62 H43 L28,73 V62 C22.6,59.6 19,54.2 19,47 Z">
+    <!-- Compact dark glass tile, inset for Android adaptive-icon masks -->
+    <path android:pathData="M18,12 H90 C98,12 102,16 102,24 V84 C102,92 98,96 90,96 H18 C10,96 6,92 6,84 V24 C6,16 10,12 18,12 Z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="22" android:startY="18" android:endX="78" android:endY="68">
-                <item android:color="#65F0F5" android:offset="0" />
-                <item android:color="#168BFF" android:offset="0.55" />
-                <item android:color="#1749C9" android:offset="1" />
+            <gradient android:type="linear" android:startX="10" android:startY="12" android:endX="98" android:endY="96">
+                <item android:color="#07152F" android:offset="0"/>
+                <item android:color="#101044" android:offset="0.58"/>
+                <item android:color="#090B25" android:offset="1"/>
             </gradient>
         </aapt:attr>
     </path>
+    <path android:fillColor="#443D8BFF" android:pathData="M18,13 H89 C96,13 100,17 100,24 V34 C79,46 46,45 8,72 V24 C8,17 12,13 18,13 Z"/>
 
-    <!-- Front violet message bubble -->
-    <path
-        android:fillColor="#10103F"
-        android:pathData="M42,43 C42,32.5 50.5,24 61,24 H78 C88.5,24 97,32.5 97,43 V62 C97,72.5 88.5,81 78,81 H65 L49,92 V81 C45,78 42,72.8 42,67 Z" />
-    <path android:pathData="M43,41 C43,32.7 49.7,26 58,26 H76 C84.3,26 91,32.7 91,41 V59 C91,67.3 84.3,74 76,74 H63 L49,84 V74 C45.3,71.5 43,67.1 43,62 Z">
+    <!-- Telegram bubble -->
+    <path android:fillColor="#092D74" android:pathData="M15,39 C15,29 23,21 33,21 H59 C69,21 77,29 77,39 V57 C77,67 69,75 59,75 H39 L25,85 V75 C19,72 15,65 15,57 Z"/>
+    <path android:pathData="M17,37 C17,28 24,22 33,22 H58 C67,22 74,29 74,38 V55 C74,64 67,71 58,71 H38 L26,80 V70 C20,67 17,62 17,55 Z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="47" android:startY="27" android:endX="91" android:endY="83">
-                <item android:color="#B7A2FF" android:offset="0" />
-                <item android:color="#754BFF" android:offset="0.52" />
-                <item android:color="#3821B9" android:offset="1" />
+            <gradient android:type="linear" android:startX="20" android:startY="23" android:endX="72" android:endY="77">
+                <item android:color="#55E8FF" android:offset="0"/>
+                <item android:color="#168BFF" android:offset="0.58"/>
+                <item android:color="#174ACB" android:offset="1"/>
             </gradient>
         </aapt:attr>
     </path>
+    <!-- White Telegram paper plane -->
+    <path android:fillColor="#FFFFFF" android:pathData="M25,45 L65,30 C67,29 69,31 68,33 L54,65 C53,67 50,67 49,65 L43,54 L32,50 C29,49 28,46 31,45 L53,39 L35,48 Z"/>
 
-    <!-- Three bright message dots -->
-    <path android:fillColor="#FFFFFF" android:pathData="M56,48 m-3.1,0 a3.1,3.1 0,1 0,6.2 0 a3.1,3.1 0,1 0,-6.2 0" />
-    <path android:fillColor="#FFFFFF" android:pathData="M67,48 m-3.1,0 a3.1,3.1 0,1 0,6.2 0 a3.1,3.1 0,1 0,-6.2 0" />
-    <path android:fillColor="#FFFFFF" android:pathData="M78,48 m-3.1,0 a3.1,3.1 0,1 0,6.2 0 a3.1,3.1 0,1 0,-6.2 0" />
+    <!-- MAX bubble in front -->
+    <path android:fillColor="#25116D" android:pathData="M45,53 C45,43 53,35 63,35 H78 C88,35 96,43 96,53 V70 C96,80 88,88 78,88 H66 L52,96 V87 C48,84 45,78 45,70 Z"/>
+    <path android:pathData="M47,52 C47,43 54,37 63,37 H77 C86,37 93,44 93,53 V69 C93,78 86,85 77,85 H65 L53,92 V83 C49,80 47,75 47,68 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="49" android:startY="37" android:endX="92" android:endY="90">
+                <item android:color="#C7B6FF" android:offset="0"/>
+                <item android:color="#8154FF" android:offset="0.52"/>
+                <item android:color="#4B1AD1" android:offset="1"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Simplified MAX loop mark -->
+    <path android:fillColor="#FFFFFF" android:pathData="M60,54 C60,49 64,45 69,45 H75 C80,45 84,49 84,54 V65 C84,70 80,74 75,74 H69 C64,74 60,70 60,65 Z M66,54 V65 C66,67 67,68 69,68 H75 C77,68 78,67 78,65 V54 C78,52 77,51 75,51 H69 C67,51 66,52 66,54 Z"/>
 </vector>
