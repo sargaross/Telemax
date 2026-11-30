@@ -4,54 +4,38 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- MAX-inspired broadcast tower mark, centered within the adaptive-icon safe zone. -->
+    <!-- Compact Telegram-to-MAX flight mark; intentionally kept well inside the adaptive safe zone. -->
     <group
         android:pivotX="54"
         android:pivotY="54"
-        android:scaleX="0.72"
-        android:scaleY="0.72">
-    <path
-        android:fillColor="#B8E9FF"
-        android:fillAlpha="0.62"
-        android:pathData="M35,38 C29,42 26,48 25,55 C24,62 27,68 32,73 L35,69 C31,65 29,60 30,55 C31,50 34,45 39,42 Z" />
-    <path
-        android:fillColor="#B8E9FF"
-        android:fillAlpha="0.62"
-        android:pathData="M73,38 C79,42 82,48 83,55 C84,62 81,68 76,73 L73,69 C77,65 79,60 78,55 C77,50 74,45 69,42 Z" />
-    <path
-        android:fillColor="#D8F4FF"
-        android:fillAlpha="0.9"
-        android:pathData="M42,45 C38,48 36,52 36,57 C36,62 38,66 42,69 L45,65 C42,63 41,60 41,57 C41,54 42,51 45,49 Z" />
-    <path
-        android:fillColor="#D8F4FF"
-        android:fillAlpha="0.9"
-        android:pathData="M66,45 C70,48 72,52 72,57 C72,62 70,66 66,69 L63,65 C66,63 67,60 67,57 C67,54 66,51 63,49 Z" />
+        android:scaleX="0.58"
+        android:scaleY="0.58">
 
-    <!-- Main spire -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M52,19 C52,17 53,16 54,16 C55,16 56,17 56,19 L57,39 L51,39 Z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M50,36 L58,36 L59,47 L49,47 Z" />
+        <!-- MAX chat tile -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M59,31 C59,27.7 61.7,25 65,25 L82,25 C85.3,25 88,27.7 88,31 L88,49 C88,52.3 85.3,55 82,55 L75,55 L68,62 L68,55 L65,55 C61.7,55 59,52.3 59,49 Z" />
+        <path
+            android:fillColor="#087FE8"
+            android:pathData="M65,33 L70,33 L75,40 L80,33 L84,33 L84,48 L80,48 L80,39 L75,46 L70,39 L70,48 L65,48 Z" />
 
-    <!-- Upper observation deck -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M43,49 C44,43 48,40 54,40 C60,40 64,43 65,49 L65,52 C61,50 58,49 54,49 C50,49 47,50 43,52 Z" />
-    <path
-        android:fillColor="#A8DFFF"
-        android:pathData="M43,51 C47,53 50,54 54,54 C58,54 61,53 65,51 L65,55 C61,57 58,58 54,58 C50,58 47,57 43,55 Z" />
+        <!-- Telegram paper plane flying toward MAX -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M20,63 L53,48 C55,47 57,49 56,51 L44,78 C43,80 40,80 39,78 L34,68 L25,66 C22,66 20,65 20,63 Z" />
+        <path
+            android:fillColor="#78DFFF"
+            android:pathData="M28,63 L51,52 L38,65 L36,73 L33,65 Z" />
+        <path
+            android:fillColor="#B8E9FF"
+            android:pathData="M38,65 L51,52 L42,73 L40,76 L38,65 Z" />
 
-    <!-- Main tower shaft and lower deck -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M49,57 L59,57 C60,65 62,72 66,79 L72,87 L63,87 C59,82 56,76 54,69 C52,76 49,82 45,87 L36,87 L42,79 C46,72 48,65 49,57 Z" />
-    <path
-        android:fillColor="#B8E9FF"
-        android:pathData="M48,70 C50,68 52,67 54,67 C56,67 58,68 60,70 L62,75 C59,73 57,72 54,72 C51,72 49,73 46,75 Z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M39,84 C44,81 49,79 54,79 C59,79 64,81 69,84 L73,89 L35,89 Z" />
+        <!-- Short motion streaks -->
+        <path
+            android:fillColor="#D8F4FF"
+            android:pathData="M23,47 L38,40 C39,39.5 40,40 40.5,41 C41,42 40.5,43 39.5,43.5 L24.5,50 C23.5,50.5 22.5,50 22,49 C21.5,48 22,47.5 23,47 Z" />
+        <path
+            android:fillColor="#B8E9FF"
+            android:pathData="M31,78 L37,76 L39,79 L33,82 C32,82.5 31,82 30.5,81 C30,80 30,79 31,78 Z" />
     </group>
 </vector>
