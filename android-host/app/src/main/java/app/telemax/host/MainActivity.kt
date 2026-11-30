@@ -1068,15 +1068,18 @@ class MainActivity : Activity() {
                 {key:'settings', title:'Настройки', pattern:/^(settings?|настройки)$/i, icon:'⚙'}
               ];
 
-              function textOf(el) {
-                if (!el) return '';
-                return [
+              function matchesDefinition(el, definition) {
+                if (!el) return false;
+                var values = [
                   el.getAttribute && el.getAttribute('aria-label'),
                   el.getAttribute && el.getAttribute('title'),
                   el.getAttribute && el.getAttribute('data-testid'),
                   el.innerText,
                   el.textContent
-                ].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+                ].filter(Boolean);
+                return values.some(function(value) {
+                  return definition.pattern.test(String(value).replace(/\s+/g, ' ').trim());
+                });
               }
 
               function visible(el) {
@@ -1096,10 +1099,9 @@ class MainActivity : Activity() {
                   if (!visible(el)) continue;
                   var rect = el.getBoundingClientRect();
                   if (rect.bottom < window.innerHeight * 0.62) continue;
-                  var value = textOf(el);
                   for (var j = 0; j < definitions.length; j++) {
                     var d = definitions[j];
-                    if (found[d.key] || !d.pattern.test(value)) continue;
+                    if (found[d.key] || !matchesDefinition(el, d)) continue;
                     var clickable = el.closest('button, [role="button"], a') || el;
                     if (clickable && visible(clickable)) found[d.key] = clickable;
                   }
@@ -1186,20 +1188,30 @@ class MainActivity : Activity() {
               }
 
               function refresh() {
+                if (navRoot && navRoot.isConnected) {
+                  if (menuRoot) menuRoot.style.display = 'flex';
+                  return;
+                }
+                if (navRoot && !navRoot.isConnected) navRoot = null;
                 targets = findTargets();
                 var root = findNavRoot(targets);
                 if (root) {
                   if (navRoot && navRoot !== root) {
                     navRoot.style.removeProperty('display');
                     navRoot.style.removeProperty('visibility');
+                    navRoot.style.removeProperty('pointer-events');
                   }
                   navRoot = root;
                   navRoot.style.setProperty('display', 'none', 'important');
+                  navRoot.style.setProperty('visibility', 'hidden', 'important');
+                  navRoot.style.setProperty('pointer-events', 'none', 'important');
                   buildMenu();
                   menuRoot.style.display = 'flex';
                 } else {
                   if (navRoot) {
                     navRoot.style.removeProperty('display');
+                    navRoot.style.removeProperty('visibility');
+                    navRoot.style.removeProperty('pointer-events');
                     navRoot = null;
                   }
                   if (menuRoot) {
