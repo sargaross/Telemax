@@ -234,16 +234,20 @@ class MainActivity : Activity() {
             setOnTouchListener { _, event ->
                 when (event.actionMasked) {
                     MotionEvent.ACTION_DOWN -> {
-                        swipeStartX = event.x
-                        swipeStartY = event.y
+                        swipeStartX = event.rawX
+                        swipeStartY = event.rawY
                     }
                     MotionEvent.ACTION_UP -> {
-                        val dx = event.x - swipeStartX
-                        val dy = event.y - swipeStartY
+                        val dx = event.rawX - swipeStartX
+                        val dy = event.rawY - swipeStartY
                         if (kotlin.math.abs(dx) > dp(90) && kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.4f) {
                             if (dx < 0 && active == Service.TELEGRAM) select(Service.MAX, true)
                             else if (dx > 0 && active == Service.MAX) select(Service.TELEGRAM, true)
                         }
+                    }
+                    MotionEvent.ACTION_CANCEL -> {
+                        swipeStartX = 0f
+                        swipeStartY = 0f
                     }
                 }
                 false
