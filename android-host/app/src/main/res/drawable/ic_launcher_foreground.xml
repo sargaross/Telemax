@@ -4,35 +4,48 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Both marks are independently scaled down and centered inside Android's safe zone. -->
-    <group
-        android:scaleX="0.38"
-        android:scaleY="0.38"
-        android:pivotX="54"
-        android:pivotY="54">
+    <!-- MAX-inspired broadcast tower mark, centered within the adaptive-icon safe zone. -->
+    <path
+        android:fillColor="#B8E9FF"
+        android:fillAlpha="0.62"
+        android:pathData="M35,38 C29,42 26,48 25,55 C24,62 27,68 32,73 L35,69 C31,65 29,60 30,55 C31,50 34,45 39,42 Z" />
+    <path
+        android:fillColor="#B8E9FF"
+        android:fillAlpha="0.62"
+        android:pathData="M73,38 C79,42 82,48 83,55 C84,62 81,68 76,73 L73,69 C77,65 79,60 78,55 C77,50 74,45 69,42 Z" />
+    <path
+        android:fillColor="#D8F4FF"
+        android:fillAlpha="0.9"
+        android:pathData="M42,45 C38,48 36,52 36,57 C36,62 38,66 42,69 L45,65 C42,63 41,60 41,57 C41,54 42,51 45,49 Z" />
+    <path
+        android:fillColor="#D8F4FF"
+        android:fillAlpha="0.9"
+        android:pathData="M66,45 C70,48 72,52 72,57 C72,62 70,66 66,69 L63,65 C66,63 67,60 67,57 C67,54 66,51 63,49 Z" />
 
-        <!-- MAX-inspired speech mark -->
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:fillType="evenOdd"
-            android:pathData="M54,14 C31,14 14,31 14,53 C14,66 20,77 30,85 L27,96 C26,100 30,103 34,101 L49,91 C51,91 53,92 55,92 C78,92 95,75 95,53 C95,31 77,14 54,14 Z M54,29 C69,29 81,40 81,53 C81,68 69,78 54,78 C39,78 28,67 28,53 C28,40 39,29 54,29 Z" />
+    <!-- Main spire -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M52,19 C52,17 53,16 54,16 C55,16 56,17 56,19 L57,39 L51,39 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M50,36 L58,36 L59,47 L49,47 Z" />
 
-        <!-- Telegram paper plane -->
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M37,53 L87,33 C91,31 94,34 92,39 L75,79 C73,84 69,85 65,81 L54,70 L46,79 C43,82 40,80 41,75 L44,63 L36,58 C33,56 34,54 37,53 Z" />
+    <!-- Upper observation deck -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M43,49 C44,43 48,40 54,40 C60,40 64,43 65,49 L65,52 C61,50 58,49 54,49 C50,49 47,50 43,52 Z" />
+    <path
+        android:fillColor="#A8DFFF"
+        android:pathData="M43,51 C47,53 50,54 54,54 C58,54 61,53 65,51 L65,55 C61,57 58,58 54,58 C50,58 47,57 43,55 Z" />
 
-        <!-- Plane fold -->
-        <path
-            android:fillColor="#8EB8FF"
-            android:pathData="M44,63 L80,43 L54,70 L46,79 Z" />
-
-        <!-- Short motion trails -->
-        <path
-            android:fillColor="#8FE5FF"
-            android:pathData="M19,48 C26,45 31,44 38,44 L38,48 C31,48 26,49 20,52 Z" />
-        <path
-            android:fillColor="#8FE5FF"
-            android:pathData="M22,58 C28,56 32,55 39,55 L39,58 C33,59 29,60 23,62 Z" />
-    </group>
+    <!-- Main tower shaft and lower deck -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M49,57 L59,57 C60,65 62,72 66,79 L72,87 L63,87 C59,82 56,76 54,69 C52,76 49,82 45,87 L36,87 L42,79 C46,72 48,65 49,57 Z" />
+    <path
+        android:fillColor="#B8E9FF"
+        android:pathData="M48,70 C50,68 52,67 54,67 C56,67 58,68 60,70 L62,75 C59,73 57,72 54,72 C51,72 49,73 46,75 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M39,84 C44,81 49,79 54,79 C59,79 64,81 69,84 L73,89 L35,89 Z" />
 </vector>
