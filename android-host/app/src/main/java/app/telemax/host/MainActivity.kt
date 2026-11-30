@@ -399,6 +399,7 @@ class MainActivity : Activity() {
                     super.onPageFinished(view, url)
                     installComposerDetection(view)
                     installChatViewDetection(view, service)
+                    installComposeButtonLift(view)
                     installMediaViewerDetection(view, service)
                 }
 
@@ -922,6 +923,53 @@ class MainActivity : Activity() {
               check();
             })();
         """.trimIndent().replace("__SERVICE_NAME__", service.name)
+        view.evaluateJavascript(script, null)
+    }
+
+    private fun installComposeButtonLift(view: WebView) {
+        val script = """
+            (function() {
+              if (window.__telemaxComposeButtonLift) return;
+              window.__telemaxComposeButtonLift = true;
+              var timer = null;
+              function label(el) {
+                return [
+                  el.getAttribute && el.getAttribute('aria-label'),
+                  el.getAttribute && el.getAttribute('title'),
+                  el.getAttribute && el.getAttribute('data-testid')
+                ].filter(Boolean).join(' ').toLowerCase();
+              }
+              function lift() {
+                var nodes = document.querySelectorAll('button, [role="button"], [aria-label], [title]');
+                for (var i = 0; i < nodes.length; i++) {
+                  var el = nodes[i];
+                  if (!el.getClientRects().length) continue;
+                  var text = label(el);
+                  if (!/(compose|new message|new chat|write message|создать чат|новый чат|новое сообщение|написать сообщение)/.test(text)) continue;
+                  var style = getComputedStyle(el);
+                  if (style.position === 'fixed' || style.position === 'absolute') {
+                    el.style.setProperty('translate', '0 -76px', 'important');
+                  } else {
+                    var parent = el.parentElement;
+                    if (parent) {
+                      var ps = getComputedStyle(parent);
+                      if (ps.position === 'fixed' || ps.position === 'absolute') {
+                        parent.style.setProperty('translate', '0 -76px', 'important');
+                      }
+                    }
+                  }
+                }
+              }
+              lift();
+              new MutationObserver(function() {
+                clearTimeout(timer);
+                timer = setTimeout(lift, 120);
+              }).observe(document.documentElement, {
+                subtree:true, childList:true, attributes:true,
+                attributeFilter:['aria-label','title','data-testid','class','style']
+              });
+            })();
+        """.trimIndent()
         view.evaluateJavascript(script, null)
     }
 
