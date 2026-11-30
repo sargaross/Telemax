@@ -1,7 +1,6 @@
 package app.telemax.host
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -39,7 +38,6 @@ class MainActivity : Activity() {
     private lateinit var maxTab: TextView
     private lateinit var progress: ProgressBar
     private lateinit var refresh: TextView
-    private lateinit var notificationSettings: TextView
     private var active = Service.TELEGRAM
     private var pendingWebPermissionRequest: PermissionRequest? = null
     private var pendingWebPermissionNames: Array<String> = emptyArray()
@@ -63,6 +61,7 @@ class MainActivity : Activity() {
         content.addView(telegramView, matchParent())
         content.addView(maxView, matchParent())
         select(if (intent.getStringExtra(MessengerNotificationListener.EXTRA_SOURCE) == MessengerNotificationListener.SOURCE_MAX) Service.MAX else Service.TELEGRAM)
+        requestNotificationAccessOnLaunch()
     }
 
     private fun buildLayout() {
@@ -105,18 +104,6 @@ class MainActivity : Activity() {
         brandColumn.addView(brand)
         brandColumn.addView(subtitle)
 
-        notificationSettings = TextView(this).apply {
-            text = "⚙"
-            textSize = 21f
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(220, 232, 244))
-            background = roundedDrawable(panelColor, dp(14))
-            contentDescription = "Notification settings"
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { showNotificationSettings() }
-        }
-
         refresh = TextView(this).apply {
             text = "↻"
             textSize = 25f
@@ -132,9 +119,6 @@ class MainActivity : Activity() {
         }
 
         topLine.addView(brandColumn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        topLine.addView(notificationSettings, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
-            marginEnd = dp(8)
-        })
         topLine.addView(refresh, LinearLayout.LayoutParams(dp(42), dp(42)))
 
         val switcher = LinearLayout(this).apply {
@@ -183,39 +167,24 @@ class MainActivity : Activity() {
         maxTab.setOnClickListener { select(Service.MAX) }
     }
 
-    private fun showNotificationSettings() {
-        val listenerEnabled = MessengerNotificationListener.isAccessEnabled(this)
-        val postPermissionGranted = Build.VERSION.SDK_INT < 33 ||
-            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-
-        val message = buildString {
-            append("Доступ к уведомлениям: ")
-            append(if (listenerEnabled) "включён" else "не включён")
-            append("\\nПоказ уведомлений Telemax: ")
-            append(if (postPermissionGranted) "разрешён" else "не разрешён")
-            append("\\n\\nВключите доступ к уведомлениям Android, чтобы Telemax мог дублировать уведомления установленных приложений Telegram и MAX.")
+    private fun requestNotificationAccessOnLaunch() {
+        if (!MessengerNotificationListener.isAccessEnabled(this)) {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
+    }
 
-        AlertDialog.Builder(this)
-            .setTitle("Уведомления")
-            .setMessage(message)
-            .setPositiveButton("Доступ к уведомлениям") { _, _ ->
-                startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-            }
-            .setNeutralButton("Разрешить показ") { _, _ ->
-                if (Build.VERSION.SDK_INT >= 33 && !postPermissionGranted) {
-                    requestPermissions(
-                        arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
-                        NOTIFICATION_PERMISSION_REQUEST
-                    )
-                } else {
-                    val appSettings = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-                    startActivity(appSettings)
-                }
-            }
-            .setNegativeButton("Закрыть", null)
-            .show()
+    override fun onResume() {
+        super.onResume()
+        if (
+            MessengerNotificationListener.isAccessEnabled(this) &&
+            Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(
+                arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                NOTIFICATION_PERMISSION_REQUEST
+            )
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -363,6 +332,8 @@ class MainActivity : Activity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == NOTIFICATION_PERMISSION_REQUEST) return
+
         if (requestCode != WEB_PERMISSION_REQUEST) return
 
         val allGranted = grantResults.isNotEmpty() &&
