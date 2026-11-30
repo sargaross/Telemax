@@ -671,7 +671,7 @@ class MainActivity : Activity() {
                 navSuppressedByComposer = true
                 navHideTask?.let(uiHandler::removeCallbacks)
                 navHideTask = null
-                hideNavBar()
+                hideNavBar(preserveWebViewInset = true)
             }
         }
 
@@ -851,11 +851,8 @@ class MainActivity : Activity() {
     }
 
     private fun installNavAutoHide() {
-        // Keep navigation visible while browsing and scrolling chats.
-        val touchListener = View.OnTouchListener { _, _ ->
-            revealNavBar()
-            false
-        }
+        // Avoid resizing WebView on touch-down: it can cancel press-and-hold recording gestures.
+        val touchListener = View.OnTouchListener { _, _ -> false }
         telegramView.setOnTouchListener(touchListener)
         maxView.setOnTouchListener(touchListener)
         navBar.setOnClickListener { revealNavBar() }
@@ -886,7 +883,7 @@ class MainActivity : Activity() {
         navBar.animate().alpha(1f).translationY(0f).setDuration(220).withLayer().start()
     }
 
-    private fun hideNavBar() {
+    private fun hideNavBar(preserveWebViewInset: Boolean = false) {
         if (navHidden || isFinishing) return
         navHidden = true
         navBar.animate().cancel()
@@ -895,7 +892,7 @@ class MainActivity : Activity() {
                 if (navHidden) {
                     navBar.visibility = View.GONE
                     navBar.layoutParams = navBar.layoutParams.apply { height = 0 }
-                    updateWebViewBottomInset(0)
+                    if (!preserveWebViewInset) updateWebViewBottomInset(0)
                 }
             }.start()
     }
