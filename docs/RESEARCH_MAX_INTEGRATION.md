@@ -23,12 +23,22 @@ This is useful evidence that a personal-account integration has been reverse-eng
 
 This is an Android VPN/tunnelling project, not a MAX client. Its MAX-related code opens `https://web.max.ru` in an Android WebView and inspects page state to detect authentication. It is not a reusable messaging SDK. Its README identifies PolyForm Noncommercial 1.0.0, which is not suitable for copying into a general-purpose distributable Telemax product without separate permission.
 
+### Official MAX Bot API and schema
+
+- Official documentation: https://dev.max.ru/docs-api/
+- Official OpenAPI schema repository: https://github.com/max-messenger/api-schema
+- Current API host in the documentation: `platform-api2.max.ru`; authentication uses the `Authorization` header.
+
+The official API supports bot identities, not arbitrary personal-account sessions. A bot can send messages to a user in a dialog when the user/bot relationship and API rules permit it. The API also supports group chats and channels where the bot has been added; reading a group's message history is restricted to cases where the bot is an administrator. This is useful for a separate bot integration, but it does not expose the signed-in user's ordinary MAX inbox or let Telemax impersonate that user.
+
+The official OpenAPI schema is licensed Apache 2.0. It can be used to generate a bot API adapter, subject to the schema's license and MAX platform terms. It must not be presented as a personal-account SDK.
+
 ## Technical and security assessment
 
 | Area | Finding | Telemax implication |
 |---|---|---|
 | Official client source | No official MAX client source was identified in this search | Do not assume the client can be forked |
-| Public integration | Public MAX API is bot-oriented | Does not establish access to a user's private inbox |
+| Official public integration | Official MAX Bot API and Apache-2.0 OpenAPI schema are available | Supports bot conversations and permitted groups/channels, not the user's general personal inbox |
 | Third-party personal-account client | Max2TG contains reverse-engineered protocol code | Experimental only; protocol may change or access may be restricted |
 | Authentication | Max2TG handles phone verification and stores an auth bundle | Never collect or transmit user codes/tokens through Telemax servers |
 | Session storage | Inspected Max2TG helper writes auth state as JSON | Telemax would need OS-protected secret storage, not plaintext JSON |
@@ -42,7 +52,7 @@ The inspected Max2TG authentication scripts print verification tokens and write 
 1. **Do not import Max2TG or MRTT source code.** There is no verified compatible license for the former, and the latter is non-commercial.
 2. Keep MAX as an isolated service adapter behind a narrow interface. The UI must not depend on MAX protocol details.
 3. For the first runnable milestone, evaluate opening the official MAX web client (`https://web.max.ru`) in its own isolated, persistent browser session on Windows and Android. This is a feasibility path, not a claim that embedded login, notifications, calls or media are guaranteed to work.
-4. Use only documented MAX APIs for any bot-based features. Clearly distinguish bot delivery from the user's personal account.
+4. Use the official MAX Bot API/OpenAPI schema only for explicitly bot-based features. Clearly distinguish a bot conversation from the user's personal account.
 5. Treat reverse-engineered protocol support as out of scope unless MAX publishes an official supported API or the project obtains clear authorization and a suitable license. Do not silently fall back to private endpoints.
 6. Cross-service forwarding remains disabled until a supported route is demonstrated end-to-end.
 
