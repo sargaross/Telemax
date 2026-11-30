@@ -4,19 +4,20 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
+    <!-- Both marks are independently scaled down and centered inside Android's safe zone. -->
     <group
-        android:scaleX="0.52"
-        android:scaleY="0.52"
+        android:scaleX="0.38"
+        android:scaleY="0.38"
         android:pivotX="54"
         android:pivotY="54">
 
-        <!-- MAX-inspired speech mark: rounded loop with a short message tail -->
+        <!-- MAX-inspired speech mark -->
         <path
             android:fillColor="#FFFFFFFF"
             android:fillType="evenOdd"
             android:pathData="M54,14 C31,14 14,31 14,53 C14,66 20,77 30,85 L27,96 C26,100 30,103 34,101 L49,91 C51,91 53,92 55,92 C78,92 95,75 95,53 C95,31 77,14 54,14 Z M54,29 C69,29 81,40 81,53 C81,68 69,78 54,78 C39,78 28,67 28,53 C28,40 39,29 54,29 Z" />
 
-        <!-- Telegram paper plane flying into the MAX mark -->
+        <!-- Telegram paper plane -->
         <path
             android:fillColor="#FFFFFFFF"
             android:pathData="M37,53 L87,33 C91,31 94,34 92,39 L75,79 C73,84 69,85 65,81 L54,70 L46,79 C43,82 40,80 41,75 L44,63 L36,58 C33,56 34,54 37,53 Z" />
@@ -26,7 +27,7 @@
             android:fillColor="#8EB8FF"
             android:pathData="M44,63 L80,43 L54,70 L46,79 Z" />
 
-        <!-- Motion trails showing the plane entering the MAX symbol -->
+        <!-- Short motion trails -->
         <path
             android:fillColor="#8FE5FF"
             android:pathData="M19,48 C26,45 31,44 38,44 L38,48 C31,48 26,49 20,52 Z" />
