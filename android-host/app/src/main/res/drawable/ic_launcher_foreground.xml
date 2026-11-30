@@ -1,47 +1,21 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Compact dark glass tile, inset for Android adaptive-icon masks -->
-    <path android:pathData="M18,12 H90 C98,12 102,16 102,24 V84 C102,92 98,96 90,96 H18 C10,96 6,92 6,84 V24 C6,16 10,12 18,12 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="10" android:startY="12" android:endX="98" android:endY="96">
-                <item android:color="#07152F" android:offset="0"/>
-                <item android:color="#101044" android:offset="0.58"/>
-                <item android:color="#090B25" android:offset="1"/>
-            </gradient>
-        </aapt:attr>
-    </path>
-    <path android:fillColor="#443D8BFF" android:pathData="M18,13 H89 C96,13 100,17 100,24 V34 C79,46 46,45 8,72 V24 C8,17 12,13 18,13 Z"/>
+    <!-- Rear message bubble -->
+    <path
+        android:fillColor="#238DFF"
+        android:pathData="M27,23 H64 C72,23 78,29 78,37 V56 C78,64 72,70 64,70 H48 L35,81 V70 C27,68 21,62 21,54 V37 C21,29 27,23 35,23 Z" />
 
-    <!-- Telegram bubble -->
-    <path android:fillColor="#092D74" android:pathData="M15,39 C15,29 23,21 33,21 H59 C69,21 77,29 77,39 V57 C77,67 69,75 59,75 H39 L25,85 V75 C19,72 15,65 15,57 Z"/>
-    <path android:pathData="M17,37 C17,28 24,22 33,22 H58 C67,22 74,29 74,38 V55 C74,64 67,71 58,71 H38 L26,80 V70 C20,67 17,62 17,55 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="20" android:startY="23" android:endX="72" android:endY="77">
-                <item android:color="#55E8FF" android:offset="0"/>
-                <item android:color="#168BFF" android:offset="0.58"/>
-                <item android:color="#174ACB" android:offset="1"/>
-            </gradient>
-        </aapt:attr>
-    </path>
-    <!-- White Telegram paper plane -->
-    <path android:fillColor="#FFFFFF" android:pathData="M25,45 L65,30 C67,29 69,31 68,33 L54,65 C53,67 50,67 49,65 L43,54 L32,50 C29,49 28,46 31,45 L53,39 L35,48 Z"/>
+    <!-- Front message bubble -->
+    <path
+        android:fillColor="#8057F5"
+        android:pathData="M48,42 H75 C83,42 89,48 89,56 V72 C89,80 83,86 75,86 H62 L49,96 V86 C41,84 36,78 36,70 V56 C36,48 42,42 50,42 Z" />
 
-    <!-- MAX bubble in front -->
-    <path android:fillColor="#25116D" android:pathData="M45,53 C45,43 53,35 63,35 H78 C88,35 96,43 96,53 V70 C96,80 88,88 78,88 H66 L52,96 V87 C48,84 45,78 45,70 Z"/>
-    <path android:pathData="M47,52 C47,43 54,37 63,37 H77 C86,37 93,44 93,53 V69 C93,78 86,85 77,85 H65 L53,92 V83 C49,80 47,75 47,68 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="49" android:startY="37" android:endX="92" android:endY="90">
-                <item android:color="#C7B6FF" android:offset="0"/>
-                <item android:color="#8154FF" android:offset="0.52"/>
-                <item android:color="#4B1AD1" android:offset="1"/>
-            </gradient>
-        </aapt:attr>
-    </path>
-    <!-- Simplified MAX loop mark -->
-    <path android:fillColor="#FFFFFF" android:pathData="M60,54 C60,49 64,45 69,45 H75 C80,45 84,49 84,54 V65 C84,70 80,74 75,74 H69 C64,74 60,70 60,65 Z M66,54 V65 C66,67 67,68 69,68 H75 C77,68 78,67 78,65 V54 C78,52 77,51 75,51 H69 C67,51 66,52 66,54 Z"/>
+    <!-- Clean white connection mark -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M43,45 C43,43 45,42 47,43 L70,53 C72,54 72,57 70,58 L61,63 L57,74 C56,77 53,77 52,74 L47,62 L40,58 C37,56 38,53 41,52 L57,55 L44,48 C43,47 42,46 43,45 Z" />
 </vector>
