@@ -1,62 +1,62 @@
-# Telemax Android architecture
+# Архитектура Telemax для Android
 
-**Platform scope:** Android phones only.
+**Целевая платформа:** только телефоны Android.
 
-## Product scope
+## Назначение продукта
 
-- Native Android application written in Kotlin.
-- Two persistent top-level tabs: Telegram and MAX.
-- Each tab opens the corresponding official web client in its own WebView.
-- Switching tabs should preserve each service's session.
-- No unified inbox and no automatic message mirroring.
-- Cross-service forwarding remains disabled until a supported delivery path exists.
+- Нативное приложение Android, написанное на Kotlin.
+- Две постоянные основные вкладки: Telegram и MAX.
+- Каждая вкладка открывает соответствующую официальную веб-версию в отдельном WebView.
+- При переключении вкладок сеанс каждого сервиса должен сохраняться.
+- Единого списка переписок и автоматического копирования сообщений нет.
+- Пересылка между сервисами отключена до появления поддерживаемого способа доставки.
 
-## Android host
+## Оболочка Android
 
-Use a native Kotlin host with two service screens backed by Android WebView.
+Используется нативная оболочка на Kotlin с двумя экранами сервисов на базе Android WebView.
 
-- Load `https://web.telegram.org/` and `https://web.max.ru/` as top-level pages, not iframes.
-- Keep service navigation and session state separated; never inject shared authentication data.
-- Enable JavaScript and DOM storage only because the official web clients require them.
-- Do not add a JavaScript bridge to remote service pages.
-- Restrict top-level navigation to approved service domains; handle external links outside the app.
-- Preserve cookies across activity recreation and app restarts; provide per-service clear-session controls.
-- Deny camera, microphone, location and file access by default; implement narrowly scoped user-initiated permissions only after testing.
-- Validate file selection/download, notifications, accessibility, and background behavior independently. Do not promise parity with native apps.
+- Загружать `https://web.telegram.org/` и `https://web.max.ru/` как основные страницы, а не как iframe.
+- Разделять навигацию и состояние сеансов сервисов; никогда не передавать общие данные аутентификации.
+- Включать JavaScript и DOM Storage только потому, что они нужны официальным веб-версиям.
+- Не добавлять JavaScript-мост к удалённым страницам сервисов.
+- Ограничивать переходы внутри приложения разрешёнными доменами; внешние ссылки открывать за пределами приложения.
+- Сохранять cookie-файлы при пересоздании экрана и перезапуске приложения; предусмотреть отдельную очистку сеанса каждого сервиса.
+- По умолчанию запрещать доступ к камере, микрофону, геолокации и файлам. Добавлять узкие разрешения, запускаемые пользователем, только после проверки.
+- Отдельно проверять выбор и скачивание файлов, уведомления, специальные возможности и фоновую работу. Не обещать полного соответствия нативным приложениям.
 
-## UI behavior
+## Поведение интерфейса
 
-- Two tabs remain visible at the top: Telegram and MAX.
-- Switching tabs changes the active service view without forcing a reload.
-- Each service displays its own loading, offline, login and error states.
-- The active service is visually unambiguous.
-- No password, one-time code, cookie or access token is read by Telemax application code.
-- Do not scrape page DOM or inspect internal JavaScript state.
-- Layout must adapt to phone screens and system insets; support portrait orientation and keyboard resizing.
+- Две вкладки Telegram и MAX остаются видимыми в верхней части экрана.
+- Переключение вкладок меняет активный экран сервиса без принудительной перезагрузки.
+- Для каждого сервиса предусмотрены собственные состояния загрузки, отсутствия сети, входа и ошибки.
+- Активный сервис всегда должен быть очевиден визуально.
+- Код Telemax не считывает пароли, одноразовые коды, cookie-файлы или токены доступа.
+- Не извлекать данные из DOM страниц и не анализировать их внутреннее состояние JavaScript.
+- Интерфейс должен адаптироваться к экранам телефонов и системным отступам; поддерживать портретную ориентацию и изменение размера при открытии клавиатуры.
 
-## Forwarding boundary
+## Ограничения пересылки
 
-The prototype's forwarding control remains demonstrative only. A future adapter may offer Telegram personal-account operations through a compliant client implementation and MAX bot operations through the official Bot API, within their respective limitations.
+Кнопка пересылки в прототипе служит только для демонстрации. В будущем адаптер может поддерживать операции с личным аккаунтом Telegram через совместимую реализацию клиента, а операции MAX — через официальный Bot API, с учётом ограничений каждого сервиса.
 
-Neither path currently proves arbitrary direct forwarding between a user's Telegram personal account and their ordinary MAX personal inbox. Do not enable a send button that implies delivery until both ends are supported and end-to-end tested.
+Ни один из этих вариантов пока не подтверждает возможность произвольной прямой пересылки между личным аккаунтом Telegram пользователя и его обычным личным ящиком MAX. Не включать кнопку отправки, которая подразумевает доставку, пока оба направления не поддержаны и не проверены от начала до конца.
 
-## Validation checklist
+## Список проверок
 
-- [ ] Build and install a debug APK on a physical Android phone.
-- [ ] Login to both web clients.
-- [ ] Restart the app and confirm sessions persist independently.
-- [ ] Confirm clearing one service does not clear the other.
-- [ ] Confirm navigation and external links are constrained.
-- [ ] Test file upload/download and keyboard behavior.
-- [ ] Test process recreation, low-memory recovery and offline states.
-- [ ] Verify Telegram and MAX web-client terms and embedding restrictions.
-- [ ] Keep forwarding disabled until a supported route is demonstrated.
+- [ ] Собрать и установить отладочный APK на физический телефон Android.
+- [ ] Войти в обе веб-версии.
+- [ ] Перезапустить приложение и убедиться, что сеансы сохраняются независимо.
+- [ ] Убедиться, что очистка одного сеанса не очищает другой.
+- [ ] Проверить ограничения навигации и внешние ссылки.
+- [ ] Проверить загрузку и скачивание файлов, а также работу клавиатуры.
+- [ ] Проверить пересоздание процесса, восстановление после нехватки памяти и состояния без сети.
+- [ ] Проверить условия использования веб-версий Telegram и MAX и ограничения на встраивание.
+- [ ] Не включать пересылку, пока не будет продемонстрирован поддерживаемый способ доставки.
 
-## Non-goals
+## Что не входит в задачи проекта
 
-- Windows, macOS, Linux or browser desktop applications.
-- Embedding one service inside the other.
-- Sharing cookies or authentication tokens between services.
-- Reverse-engineering private endpoints.
-- Reading private app data from a rooted Android device.
-- Claiming native call, push-notification or background-sync parity.
+- Приложения для Windows, macOS, Linux или настольных браузеров.
+- Встраивание одного сервиса внутрь другого.
+- Передача cookie-файлов или токенов аутентификации между сервисами.
+- Обратная разработка закрытых конечных точек.
+- Чтение личных данных приложений с устройства Android с root-доступом.
+- Заявления о полном соответствии нативным приложениям по звонкам, push-уведомлениям или фоновой синхронизации.
