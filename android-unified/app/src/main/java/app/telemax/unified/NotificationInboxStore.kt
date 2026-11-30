@@ -11,7 +11,7 @@ import java.util.Locale
 object NotificationInboxStore {
     private const val PREFS = "unified_notification_inbox"
     private const val KEY_CHATS = "chats"
-    private const val KEY_MESSAGES = "messages"
+    private const val KEY_MESSAGES = "messages"\n    private const val KEY_REPLY_DIAGNOSTICS = "max_reply_diagnostics"\n\n    @Synchronized\n    fun recordReplyDiagnostics(context: Context, chatId: String, actionCount: Int, remoteInputLabels: List<String>) {\n        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)\n        val diagnostics = readObject(prefs.getString(KEY_REPLY_DIAGNOSTICS, null))\n        diagnostics.put(chatId, JSONObject()\n            .put("actionCount", actionCount)\n            .put("remoteInputCount", remoteInputLabels.size)\n            .put("labels", JSONArray(remoteInputLabels)))\n        prefs.edit().putString(KEY_REPLY_DIAGNOSTICS, diagnostics.toString()).apply()\n    }\n\n    fun replyDiagnostics(context: Context, chatId: String): String {\n        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)\n        val item = readObject(prefs.getString(KEY_REPLY_DIAGNOSTICS, null)).optJSONObject(chatId)\n            ?: return "Для последнего уведомления MAX ещё нет диагностических данных."\n        val actions = item.optInt("actionCount")\n        val inputs = item.optInt("remoteInputCount")\n        val labels = item.optJSONArray("labels") ?: JSONArray()\n        return when {\n            inputs > 0 -> "MAX предоставил $inputs поле(я) ответа в $actions действии(ях). " +\n                (0 until labels.length()).joinToString { labels.optString(it) }\n            actions > 0 -> "MAX предоставил $actions действие(я), но RemoteInput не найден."\n            else -> "В последнем уведомлении MAX нет действий ответа."\n        }\n    }
 
     @Synchronized
     fun add(context: Context, messenger: Messenger, chatTitle: String, sender: String, body: String, timestamp: Long) {
@@ -106,6 +106,6 @@ object NotificationInboxStore {
         return result.sortedBy { it.first }.map { it.second }
     }
 
-    private fun readArray(value: String?): JSONArray =
+    private fun readObject(value: String?): JSONObject =\n        runCatching { if (value.isNullOrBlank()) JSONObject() else JSONObject(value) }.getOrDefault(JSONObject())\n\n    private fun readArray(value: String?): JSONArray =
         runCatching { if (value.isNullOrBlank()) JSONArray() else JSONArray(value) }.getOrDefault(JSONArray())
 }
