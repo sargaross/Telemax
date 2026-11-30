@@ -1,0 +1,101 @@
+package app.telemax.unified
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** Persists only notification-derived previews received from Android's notification listener. */
+object NotificationInboxStore {
+    private const val PREFS = "unified_notification_inbox"
+    private const val KEY_CHATS = "chats"
+    private const val KEY_MESSAGES = "messages"
+
+    @Synchronized
+    fun add(context: Context, messenger: Messenger, chatTitle: String, sender: String, body: String, timestamp: Long) {
+        if (body.isBlank()) return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val chats = readArray(prefs.getString(KEY_CHATS, null))
+        val messages = readArray(prefs.getString(KEY_MESSAGES, null))
+        val chatId = messenger.name + "|" + chatTitle
+        val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(timestamp))
+        var found = false
+        for (i in 0 until chats.length()) {
+            val item = chats.optJSONObject(i) ?: continue
+            if (item.optString("id") == chatId) {
+                item.put("preview", body)
+                item.put("time", time)
+                item.put("unreadCount", item.optInt("unreadCount") + 1)
+                found = true
+                break
+            }
+        }
+        if (!found) {
+            chats.put(JSONObject()
+                .put("id", chatId)
+                .put("title", chatTitle)
+                .put("preview", body)
+                .put("time", time)
+                .put("messenger", messenger.name)
+                .put("unreadCount", 1)
+                .put("isGroup", false))
+        }
+        messages.put(JSONObject()
+            .put("id", "$chatId|$timestamp")
+            .put("chatId", chatId)
+            .put("sender", sender)
+            .put("text", body)
+            .put("time", time)
+            .put("outgoing", false)
+            .put("timestamp", timestamp))
+        while (messages.length() > 500) messages.remove(0)
+        prefs.edit()
+            .putString(KEY_CHATS, chats.toString())
+            .putString(KEY_MESSAGES, messages.toString())
+            .apply()
+    }
+
+    fun loadChats(context: Context): List<UnifiedChat> {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val array = readArray(prefs.getString(KEY_CHATS, null))
+        val result = mutableListOf<UnifiedChat>()
+        for (i in 0 until array.length()) {
+            val item = array.optJSONObject(i) ?: continue
+            val messenger = runCatching { Messenger.valueOf(item.optString("messenger")) }.getOrNull() ?: continue
+            result.add(UnifiedChat(
+                id = item.optString("id"),
+                title = item.optString("title"),
+                preview = item.optString("preview"),
+                time = item.optString("time"),
+                messenger = messenger,
+                unreadCount = item.optInt("unreadCount"),
+                isGroup = item.optBoolean("isGroup")
+            ))
+        }
+        return result
+    }
+
+    fun loadMessages(context: Context, chatId: String): List<UnifiedMessage> {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val array = readArray(prefs.getString(KEY_MESSAGES, null))
+        val result = mutableListOf<Pair<Long, UnifiedMessage>>()
+        for (i in 0 until array.length()) {
+            val item = array.optJSONObject(i) ?: continue
+            if (item.optString("chatId") != chatId) continue
+            result.add(item.optLong("timestamp") to UnifiedMessage(
+                id = item.optString("id"),
+                chatId = chatId,
+                sender = item.optString("sender"),
+                text = item.optString("text"),
+                time = item.optString("time"),
+                outgoing = false
+            ))
+        }
+        return result.sortedBy { it.first }.map { it.second }
+    }
+
+    private fun readArray(value: String?): JSONArray =
+        runCatching { if (value.isNullOrBlank()) JSONArray() else JSONArray(value) }.getOrDefault(JSONArray())
+}
