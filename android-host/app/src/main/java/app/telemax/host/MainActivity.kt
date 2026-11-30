@@ -506,7 +506,6 @@ class MainActivity : Activity() {
         tab.tag = listOf(icon, label)
         tab.setOnClickListener {
             revealNavBar()
-            scheduleNavHide()
             tab.animate().cancel()
             tab.scaleX = 1f
             tab.scaleY = 1f
@@ -514,7 +513,6 @@ class MainActivity : Activity() {
                 .withEndAction {
                     tab.animate().scaleX(1f).scaleY(1f).setDuration(190).start()
                     select(service, true)
-                    scheduleNavHide()
                 }.start()
         }
         return tab
@@ -550,7 +548,6 @@ class MainActivity : Activity() {
             runOnUiThread {
                 navSuppressedByComposer = false
                 revealNavBar()
-                scheduleNavHide()
             }
         }
     }
@@ -642,27 +639,20 @@ class MainActivity : Activity() {
     }
 
     private fun installNavAutoHide() {
-        val touchListener = View.OnTouchListener { _, event ->
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> revealNavBar()
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> scheduleNavHide()
-            }
+        // Keep navigation visible while browsing and scrolling chats.
+        val touchListener = View.OnTouchListener { _, _ ->
+            revealNavBar()
             false
         }
         telegramView.setOnTouchListener(touchListener)
         maxView.setOnTouchListener(touchListener)
-        navBar.setOnClickListener {
-            revealNavBar()
-            scheduleNavHide()
-        }
-        scheduleNavHide()
+        navBar.setOnClickListener { revealNavBar() }
     }
 
     private fun scheduleNavHide() {
+        // Automatic idle hiding is intentionally disabled.
         navHideTask?.let(uiHandler::removeCallbacks)
-        val task = Runnable { hideNavBar() }
-        navHideTask = task
-        uiHandler.postDelayed(task, 2800L)
+        navHideTask = null
     }
 
     private fun revealNavBar() {
