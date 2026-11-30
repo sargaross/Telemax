@@ -84,6 +84,7 @@ class MainActivity : Activity() {
         maxView = createServiceView(Service.MAX)
         content.addView(telegramView, matchParent())
         content.addView(maxView, matchParent())
+        navBar.bringToFront()
         select(if (intent.getStringExtra(MessengerNotificationListener.EXTRA_SOURCE) == MessengerNotificationListener.SOURCE_MAX) Service.MAX else Service.TELEGRAM)
         installNavAutoHide()
         showFirstLaunchGuideIfNeeded()
@@ -186,12 +187,12 @@ class MainActivity : Activity() {
         maxTab = createNavTab(Service.MAX)
         navBar.addView(telegramTab, LinearLayout.LayoutParams(0, dp(48), 1f))
         navBar.addView(maxTab, LinearLayout.LayoutParams(0, dp(48), 1f))
-        val navParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(62)
+        val navParams = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(62), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
         ).apply {
             setMargins(dp(18), dp(5), dp(18), dp(9))
         }
-        root.addView(navBar, navParams)
+        content.addView(navBar, navParams)
         setContentView(root)
         root.viewTreeObserver.addOnGlobalLayoutListener {
             val visibleFrame = Rect()
