@@ -60,6 +60,7 @@ class MainActivity : Activity() {
     private var navSuppressedByMediaViewer = false
     private var imeVisible = false
     private var navHideTask: Runnable? = null
+    private var navRevealTask: Runnable? = null
     private var pendingFileChooserCallback: ValueCallback<Array<Uri>>? = null
     private var pendingWebPermissionRequest: PermissionRequest? = null
     private var pendingWebPermissionNames: Array<String> = emptyArray()
@@ -208,6 +209,8 @@ class MainActivity : Activity() {
             if (keyboardNowVisible != imeVisible) {
                 imeVisible = keyboardNowVisible
                 if (imeVisible) {
+                    navRevealTask?.let(uiHandler::removeCallbacks)
+                    navRevealTask = null
                     navSuppressedByComposer = true
                     hideNavBar()
                 } else {
@@ -525,6 +528,8 @@ class MainActivity : Activity() {
         if (::maxView.isInitialized) {
             maxView.evaluateJavascript("window.__telemaxResetComposer && window.__telemaxResetComposer()", null)
         }
+        navRevealTask?.let(uiHandler::removeCallbacks)
+        navRevealTask = null
         if (::navBar.isInitialized) revealNavBar()
         if (active == service && telegramView.visibility == View.VISIBLE && maxView.visibility == View.GONE ||
             active == service && maxView.visibility == View.VISIBLE && telegramView.visibility == View.GONE
@@ -652,6 +657,8 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun composerActive() {
             runOnUiThread {
+                navRevealTask?.let(uiHandler::removeCallbacks)
+                navRevealTask = null
                 navSuppressedByComposer = true
                 navHideTask?.let(uiHandler::removeCallbacks)
                 navHideTask = null
@@ -662,8 +669,21 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun composerInactive() {
             runOnUiThread {
-                navSuppressedByComposer = imeVisible
-                if (imeVisible) hideNavBar() else revealNavBar()
+                navRevealTask?.let(uiHandler::removeCallbacks)
+                navRevealTask = null
+                if (imeVisible) {
+                    navSuppressedByComposer = true
+                    hideNavBar()
+                } else {
+                    navSuppressedByComposer = true
+                    navRevealTask = Runnable {
+                        navRevealTask = null
+                        if (!imeVisible && !navSuppressedByMediaViewer) {
+                            navSuppressedByComposer = false
+                            revealNavBar()
+                        }
+                    }.also { uiHandler.postDelayed(it, 280) }
+                }
             }
         }
 
@@ -854,14 +874,14 @@ class MainActivity : Activity() {
         navBar.alpha = 0f
         navBar.translationY = dp(18).toFloat()
         navBar.animate().cancel()
-        navBar.animate().alpha(1f).translationY(0f).setDuration(220).start()
+        navBar.animate().alpha(1f).translationY(0f).setDuration(220).withLayer().start()
     }
 
     private fun hideNavBar() {
         if (navHidden || isFinishing) return
         navHidden = true
         navBar.animate().cancel()
-        navBar.animate().alpha(0f).translationY(dp(18).toFloat()).setDuration(260)
+        navBar.animate().alpha(0f).translationY(dp(18).toFloat()).setDuration(220).withLayer()
             .withEndAction {
                 if (navHidden) {
                     navBar.visibility = View.GONE
@@ -908,6 +928,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         navHideTask?.let(uiHandler::removeCallbacks)
+        navRevealTask?.let(uiHandler::removeCallbacks)
         navBar.animate().cancel()
         if (::telegramView.isInitialized) {
             content.removeView(telegramView)
