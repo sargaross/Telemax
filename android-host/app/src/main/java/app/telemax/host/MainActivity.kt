@@ -13,9 +13,12 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.Build
 import android.provider.Settings
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -46,6 +49,9 @@ class MainActivity : Activity() {
     private lateinit var navBar: LinearLayout
     private lateinit var progress: ProgressBar
     private var active = Service.TELEGRAM
+    private val uiHandler = Handler(Looper.getMainLooper())
+    private var navHidden = false
+    private var navHideTask: Runnable? = null
     private var pendingWebPermissionRequest: PermissionRequest? = null
     private var pendingWebPermissionNames: Array<String> = emptyArray()
 
@@ -69,6 +75,7 @@ class MainActivity : Activity() {
         content.addView(telegramView, matchParent())
         content.addView(maxView, matchParent())
         select(if (intent.getStringExtra(MessengerNotificationListener.EXTRA_SOURCE) == MessengerNotificationListener.SOURCE_MAX) Service.MAX else Service.TELEGRAM)
+        installNavAutoHide()
         showFirstLaunchGuideIfNeeded()
     }
 
@@ -447,6 +454,8 @@ class MainActivity : Activity() {
         ))
         tab.tag = listOf(icon, label)
         tab.setOnClickListener {
+            revealNavBar()
+            scheduleNavHide()
             tab.animate().cancel()
             tab.scaleX = 1f
             tab.scaleY = 1f
@@ -456,6 +465,7 @@ class MainActivity : Activity() {
                 .withEndAction {
                     tab.animate().scaleX(1f).scaleY(1f).setDuration(190).start()
                     select(service, true)
+                    scheduleNavHide()
                 }
                 .start()
         }
@@ -481,6 +491,68 @@ class MainActivity : Activity() {
             .start()
     }
 
+    private fun installNavAutoHide() {
+        val touchListener = View.OnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> revealNavBar()
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> scheduleNavHide()
+            }
+            false
+        }
+        telegramView.setOnTouchListener(touchListener)
+        maxView.setOnTouchListener(touchListener)
+        navBar.setOnClickListener {
+            revealNavBar()
+            scheduleNavHide()
+        }
+        scheduleNavHide()
+    }
+
+    private fun scheduleNavHide() {
+        navHideTask?.let(uiHandler::removeCallbacks)
+        val task = Runnable { hideNavBar() }
+        navHideTask = task
+        uiHandler.postDelayed(task, 2800L)
+    }
+
+    private fun revealNavBar() {
+        navHideTask?.let(uiHandler::removeCallbacks)
+        navHideTask = null
+        if (!navHidden) {
+            navBar.alpha = 1f
+            navBar.translationY = 0f
+            return
+        }
+        navHidden = false
+        navBar.visibility = View.VISIBLE
+        navBar.layoutParams = navBar.layoutParams.apply { height = dp(54) }
+        navBar.alpha = 0f
+        navBar.translationY = dp(18).toFloat()
+        navBar.animate().cancel()
+        navBar.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .setDuration(220)
+            .start()
+    }
+
+    private fun hideNavBar() {
+        if (navHidden || isFinishing) return
+        navHidden = true
+        navBar.animate().cancel()
+        navBar.animate()
+            .alpha(0f)
+            .translationY(dp(18).toFloat())
+            .setDuration(260)
+            .withEndAction {
+                if (navHidden) {
+                    navBar.visibility = View.GONE
+                    navBar.layoutParams = navBar.layoutParams.apply { height = 0 }
+                }
+            }
+            .start()
+    }
+
     private fun currentWebView(): WebView =
         if (active == Service.TELEGRAM) telegramView else maxView
 
@@ -499,6 +571,8 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        navHideTask?.let(uiHandler::removeCallbacks)
+        navBar.animate().cancel()
         if (::telegramView.isInitialized) {
             content.removeView(telegramView)
             telegramView.destroy()
