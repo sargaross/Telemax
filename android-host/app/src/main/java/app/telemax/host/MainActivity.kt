@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -57,18 +58,23 @@ class MainActivity : Activity() {
     private var pendingWebPermissionRequest: PermissionRequest? = null
     private var pendingWebPermissionNames: Array<String> = emptyArray()
 
+    private var darkTheme = false
+    private var pageBackground = Color.rgb(244, 247, 251)
+    private var panelColor = Color.WHITE
+    private var headerColor = Color.WHITE
+    private var navBackground = Color.WHITE
+    private var selectedColor = Color.rgb(220, 238, 255)
+    private var mutedText = Color.rgb(100, 116, 139)
+    private var primaryText = Color.rgb(23, 33, 43)
+
     companion object {
         private const val WEB_PERMISSION_REQUEST = 4102
         private const val NOTIFICATION_PERMISSION_REQUEST = 4103
     }
 
-    private val pageBackground = Color.rgb(10, 16, 25)
-    private val panelColor = Color.rgb(20, 30, 44)
-    private val selectedColor = Color.argb(172, 42, 91, 132)
-    private val mutedText = Color.rgb(151, 169, 190)
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applyThemePalette()
         hideStatusBar()
         CookieManager.getInstance().setAcceptCookie(true)
         buildLayout()
@@ -81,6 +87,37 @@ class MainActivity : Activity() {
         showFirstLaunchGuideIfNeeded()
     }
 
+    private fun applyThemePalette() {
+        darkTheme = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        if (darkTheme) {
+            pageBackground = Color.rgb(10, 16, 25)
+            panelColor = Color.rgb(20, 30, 44)
+            headerColor = Color.rgb(13, 21, 32)
+            navBackground = Color.argb(236, 17, 26, 39)
+            selectedColor = Color.argb(172, 42, 91, 132)
+            mutedText = Color.rgb(151, 169, 190)
+            primaryText = Color.WHITE
+        } else {
+            pageBackground = Color.rgb(244, 247, 251)
+            panelColor = Color.WHITE
+            headerColor = Color.WHITE
+            navBackground = Color.argb(242, 255, 255, 255)
+            selectedColor = Color.rgb(220, 238, 255)
+            mutedText = Color.rgb(100, 116, 139)
+            primaryText = Color.rgb(23, 33, 43)
+        }
+        window.navigationBarColor = pageBackground
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = if (darkTheme) {
+                window.decorView.systemUiVisibility and View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
+            } else {
+                window.decorView.systemUiVisibility or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            }
+        }
+    }
+
     private fun buildLayout() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -90,7 +127,7 @@ class MainActivity : Activity() {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(12), dp(18), dp(12))
-            setBackgroundColor(Color.rgb(13, 21, 32))
+            setBackgroundColor(headerColor)
         }
 
         val topLine = LinearLayout(this).apply {
@@ -102,20 +139,18 @@ class MainActivity : Activity() {
             text = "Telemax"
             textSize = 24f
             typeface = Typeface.create("sans-serif-rounded", Typeface.BOLD)
-            setTextColor(Color.WHITE)
+            setTextColor(primaryText)
             letterSpacing = -0.035f
             includeFontPadding = false
         }
 
         topLine.addView(brand, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-
         header.addView(topLine)
-
 
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             progress = 0
-            progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(91, 176, 235))
+            progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(45, 151, 220))
             progressBackgroundTintList = android.content.res.ColorStateList.valueOf(pageBackground)
             visibility = View.GONE
         }
@@ -138,7 +173,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(5), dp(5), dp(5), dp(5))
-            background = roundedDrawable(Color.argb(184, 17, 26, 39), dp(19))
+            background = roundedDrawable(navBackground, dp(19))
             elevation = dp(6).toFloat()
         }
         telegramTab = createNavTab(Service.TELEGRAM)
@@ -152,7 +187,6 @@ class MainActivity : Activity() {
         }
         root.addView(navBar, navParams)
         setContentView(root)
-
     }
 
     private fun hideStatusBar() {
@@ -160,7 +194,9 @@ class MainActivity : Activity() {
         window.decorView.systemUiVisibility = (
             View.SYSTEM_UI_FLAG_FULLSCREEN or
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                if (!darkTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                    View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
             )
     }
 
@@ -258,6 +294,13 @@ class MainActivity : Activity() {
             settings.allowContentAccess = false
             settings.javaScriptCanOpenWindowsAutomatically = false
             settings.setSupportMultipleWindows(false)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                @Suppress("DEPRECATION")
+                settings.forceDark = WebSettings.FORCE_DARK_AUTO
+            }
+            if (Build.VERSION.SDK_INT >= 33) {
+                settings.algorithmicDarkeningAllowed = true
+            }
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
@@ -372,13 +415,10 @@ class MainActivity : Activity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == NOTIFICATION_PERMISSION_REQUEST) {
-            // Notification permission and notification-listener access are separate Android grants.
             openNotificationListenerSettings()
             return
         }
-
         if (requestCode != WEB_PERMISSION_REQUEST) return
-
         val allGranted = grantResults.isNotEmpty() &&
             grantResults.all { it == PackageManager.PERMISSION_GRANTED }
         if (allGranted) {
@@ -391,7 +431,6 @@ class MainActivity : Activity() {
     }
 
     private fun select(service: Service, animate: Boolean = false) {
-        // A composer in the previously active WebView must never lock the shared nav bar.
         navSuppressedByComposer = false
         if (::telegramView.isInitialized) {
             telegramView.evaluateJavascript("window.__telemaxResetComposer && window.__telemaxResetComposer()", null)
@@ -423,11 +462,7 @@ class MainActivity : Activity() {
         if (animate) {
             target.alpha = 0f
             target.translationY = dp(7).toFloat()
-            target.animate()
-                .alpha(1f)
-                .translationY(0f)
-                .setDuration(230)
-                .start()
+            target.animate().alpha(1f).translationY(0f).setDuration(230).start()
         } else {
             target.translationY = 0f
         }
@@ -444,9 +479,11 @@ class MainActivity : Activity() {
             isFocusable = true
             setPadding(dp(10), 0, dp(10), 0)
             foreground = RippleDrawable(
-                android.content.res.ColorStateList.valueOf(Color.argb(55, 190, 220, 255)),
+                android.content.res.ColorStateList.valueOf(
+                    if (darkTheme) Color.argb(55, 190, 220, 255) else Color.argb(35, 40, 100, 160)
+                ),
                 null,
-                roundedDrawable(Color.WHITE, dp(17))
+                roundedDrawable(if (darkTheme) Color.WHITE else Color.BLACK, dp(17))
             )
         }
         val icon = TextView(this).apply {
@@ -476,36 +513,28 @@ class MainActivity : Activity() {
             tab.animate().cancel()
             tab.scaleX = 1f
             tab.scaleY = 1f
-            tab.animate()
-                .scaleX(0.94f).scaleY(0.94f)
-                .setDuration(75)
+            tab.animate().scaleX(0.94f).scaleY(0.94f).setDuration(75)
                 .withEndAction {
                     tab.animate().scaleX(1f).scaleY(1f).setDuration(190).start()
                     select(service, true)
                     scheduleNavHide()
-                }
-                .start()
+                }.start()
         }
         return tab
     }
 
     private fun updateTab(tab: LinearLayout, selected: Boolean) {
-        tab.background = roundedDrawable(
-            if (selected) selectedColor else Color.TRANSPARENT,
-            dp(17)
-        )
+        tab.background = roundedDrawable(if (selected) selectedColor else Color.TRANSPARENT, dp(17))
         val children = tab.tag as? List<*> ?: return
         val icon = children.getOrNull(0) as? TextView ?: return
         val label = children.getOrNull(1) as? TextView ?: return
-        icon.setTextColor(if (selected) Color.WHITE else mutedText)
-        label.setTextColor(if (selected) Color.WHITE else mutedText)
-        tab.alpha = if (selected) 1f else 0.72f
+        val activeText = if (darkTheme) Color.WHITE else Color.rgb(20, 86, 145)
+        icon.setTextColor(if (selected) activeText else mutedText)
+        label.setTextColor(if (selected) activeText else mutedText)
+        tab.alpha = if (selected) 1f else 0.82f
         tab.animate().cancel()
-        tab.animate()
-            .scaleX(if (selected) 1f else 0.98f)
-            .scaleY(if (selected) 1f else 0.98f)
-            .setDuration(180)
-            .start()
+        tab.animate().scaleX(if (selected) 1f else 0.98f).scaleY(if (selected) 1f else 0.98f)
+            .setDuration(180).start()
     }
 
     private inner class NavBridge {
@@ -573,16 +602,10 @@ class MainActivity : Activity() {
                 }
               }
               document.addEventListener('focusin', function(e) {
-                if (isComposer(e.target)) {
-                  if (bridge) bridge.composerActive();
-                }
+                if (isComposer(e.target)) { if (bridge) bridge.composerActive(); }
               }, true);
               document.addEventListener('focusout', function(e) {
-                if (isComposer(e.target)) {
-                  clearTimeout(timer);
-                  // Restore the navigation panel immediately when the composer loses focus.
-                  showIfIdle();
-                }
+                if (isComposer(e.target)) { clearTimeout(timer); showIfIdle(); }
               }, true);
               document.addEventListener('pointerdown', function(e) {
                 if (isRecordControl(e.target)) {
@@ -596,11 +619,8 @@ class MainActivity : Activity() {
                   recordingPointer = false;
                   clearTimeout(timer);
                   timer = setTimeout(function() {
-                    if (recordingVisible()) {
-                      if (bridge) bridge.composerActive();
-                    } else {
-                      showIfIdle();
-                    }
+                    if (recordingVisible()) { if (bridge) bridge.composerActive(); }
+                    else { showIfIdle(); }
                   }, 450);
                 }, true);
               });
@@ -663,28 +683,20 @@ class MainActivity : Activity() {
         navBar.alpha = 0f
         navBar.translationY = dp(18).toFloat()
         navBar.animate().cancel()
-        navBar.animate()
-            .alpha(1f)
-            .translationY(0f)
-            .setDuration(220)
-            .start()
+        navBar.animate().alpha(1f).translationY(0f).setDuration(220).start()
     }
 
     private fun hideNavBar() {
         if (navHidden || isFinishing) return
         navHidden = true
         navBar.animate().cancel()
-        navBar.animate()
-            .alpha(0f)
-            .translationY(dp(18).toFloat())
-            .setDuration(260)
+        navBar.animate().alpha(0f).translationY(dp(18).toFloat()).setDuration(260)
             .withEndAction {
                 if (navHidden) {
                     navBar.visibility = View.GONE
                     navBar.layoutParams = navBar.layoutParams.apply { height = 0 }
                 }
-            }
-            .start()
+            }.start()
     }
 
     private fun currentWebView(): WebView =
