@@ -6,7 +6,7 @@ Telemax is an **Android phone app project** focused on quick switching between T
 
 ## Current status
 
-<badge>Early development</badge>
+**Status:** early development.
 
 The repository currently contains an Android host-app scaffold. It opens the official Telegram Web and MAX Web clients in separate Android WebView instances.
 
