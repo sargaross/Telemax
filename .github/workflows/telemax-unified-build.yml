@@ -1,8 +1,8 @@
-name: Сборка Telemax Modern для Android
+name: Сборка Telemax Modern
 
 on:
   push:
-    branches: [master]
+    branches: [sandbox]
     paths:
       - "android-unified/**"
       - ".github/workflows/telemax-unified-build.yml"
