@@ -9,6 +9,7 @@ import android.graphics.Color
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
@@ -54,6 +55,7 @@ class MainActivity : Activity() {
     private val uiHandler = Handler(Looper.getMainLooper())
     private var navHidden = false
     private var navSuppressedByComposer = false
+    private var imeVisible = false
     private var navHideTask: Runnable? = null
     private var pendingWebPermissionRequest: PermissionRequest? = null
     private var pendingWebPermissionNames: Array<String> = emptyArray()
@@ -187,6 +189,22 @@ class MainActivity : Activity() {
         }
         root.addView(navBar, navParams)
         setContentView(root)
+        root.viewTreeObserver.addOnGlobalLayoutListener {
+            val visibleFrame = Rect()
+            root.getWindowVisibleDisplayFrame(visibleFrame)
+            val obscuredHeight = root.rootView.height - visibleFrame.bottom
+            val keyboardNowVisible = obscuredHeight > dp(160)
+            if (keyboardNowVisible != imeVisible) {
+                imeVisible = keyboardNowVisible
+                if (imeVisible) {
+                    navSuppressedByComposer = true
+                    hideNavBar()
+                } else {
+                    navSuppressedByComposer = false
+                    revealNavBar()
+                }
+            }
+        }
     }
 
     private fun hideStatusBar() {
@@ -546,8 +564,8 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun composerInactive() {
             runOnUiThread {
-                navSuppressedByComposer = false
-                revealNavBar()
+                navSuppressedByComposer = imeVisible
+                if (imeVisible) hideNavBar() else revealNavBar()
             }
         }
     }
