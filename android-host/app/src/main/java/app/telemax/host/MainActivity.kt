@@ -734,22 +734,6 @@ class MainActivity : Activity() {
                   '[data-testid*="media-viewer"], [class*="MediaViewer"]'
                 );
                 if (visible(explicit) && explicit.querySelector('img, video')) return true;
-                var vw = window.innerWidth, vh = window.innerHeight;
-                var nodes = document.querySelectorAll('div, [role="dialog"], section');
-                for (var i = 0; i < nodes.length; i++) {
-                  var root = nodes[i];
-                  if (!visible(root)) continue;
-                  var style = getComputedStyle(root);
-                  if (style.position !== 'fixed' && root.getAttribute('role') !== 'dialog') continue;
-                  var r = root.getBoundingClientRect();
-                  if (r.width * r.height < vw * vh * 0.42) continue;
-                  var media = root.querySelectorAll('img, video');
-                  for (var j = 0; j < media.length; j++) {
-                    if (!visible(media[j])) continue;
-                    var mr = media[j].getBoundingClientRect();
-                    if (mr.width * mr.height >= vw * vh * 0.12) return true;
-                  }
-                }
                 return false;
               }
               function check() {
