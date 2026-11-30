@@ -900,22 +900,16 @@ class MainActivity : Activity() {
     private fun currentWebView(): WebView =
         if (active == Service.TELEGRAM) telegramView else maxView
 
+    // The WebViews occupy the full content area; the floating dock overlays them.
+    // This prevents an empty reserved strip when the dock is hidden and avoids
+    // changing WebView geometry during press-and-hold recording gestures.
     private fun webViewLayoutParams() = FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT,
         ViewGroup.LayoutParams.MATCH_PARENT
-    ).apply {
-        bottomMargin = dp(76)
-    }
+    )
 
     private fun updateWebViewBottomInset(inset: Int) {
-        if (!::telegramView.isInitialized || !::maxView.isInitialized) return
-        listOf(telegramView, maxView).forEach { webView ->
-            val params = webView.layoutParams as? FrameLayout.LayoutParams ?: return@forEach
-            if (params.bottomMargin != inset) {
-                params.bottomMargin = inset
-                webView.layoutParams = params
-            }
-        }
+        // Intentionally unused: the navigation dock is an overlay, not reserved layout space.
     }
 
     private fun matchParent() = FrameLayout.LayoutParams(
