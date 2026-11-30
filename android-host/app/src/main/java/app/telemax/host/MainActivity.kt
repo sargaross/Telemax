@@ -724,12 +724,9 @@ class MainActivity : Activity() {
         fun chatViewChanged(visible: Boolean, serviceName: String) {
             runOnUiThread {
                 if (serviceName != active.name) return@runOnUiThread
-                navSuppressedByChat = visible
-                if (visible) {
-                    navRevealTask?.let(uiHandler::removeCallbacks)
-                    navRevealTask = null
-                    hideNavBar()
-                } else if (!navSuppressedByComposer && !navSuppressedByMediaViewer && !imeVisible) {
+                // Keep the bottom dock visible while opening and using chats.
+                navSuppressedByChat = false
+                if (!navSuppressedByComposer && !navSuppressedByMediaViewer && !imeVisible) {
                     revealNavBar()
                 }
             }
@@ -771,7 +768,7 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun browsingInteraction() {
             runOnUiThread {
-                if (imeVisible || navSuppressedByMediaViewer || navSuppressedByChat) return@runOnUiThread
+                if (imeVisible || navSuppressedByMediaViewer) return@runOnUiThread
                 navSuppressedByComposer = false
                 revealNavBar()
             }
@@ -1036,7 +1033,7 @@ class MainActivity : Activity() {
     }
 
     private fun revealNavBar() {
-        if (navSuppressedByComposer || navSuppressedByMediaViewer || navSuppressedByChat) return
+        if (navSuppressedByComposer || navSuppressedByMediaViewer) return
         navHideTask?.let(uiHandler::removeCallbacks)
         navHideTask = null
         if (!navHidden) {
