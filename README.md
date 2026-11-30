@@ -1,46 +1,103 @@
-## Telegram messenger for Android
+# Telemax
 
-[Telegram](https://telegram.org) is a messaging app with a focus on speed and security. It’s superfast, simple and free.
-This repo contains the official source code for [Telegram App for Android](https://play.google.com/store/apps/details?id=org.telegram.messenger).
+Telemax is an **Android phone app project** focused on quick switching between Telegram and MAX from one interface.
 
-## Creating your Telegram Application
+> Telemax is an independent, unofficial project. It is not affiliated with Telegram or MAX.
 
-We welcome all developers to use our API and source code to create applications on our platform.
-There are several things we require from **all developers** for the moment.
+## Current status
 
-1. [**Obtain your own api_id**](https://core.telegram.org/api/obtaining_api_id) for your application.
-2. Please **do not** use the name Telegram for your app — or make sure your users understand that it is unofficial.
-3. Kindly **do not** use our standard logo (white paper plane in a blue circle) as your app's logo.
-3. Please study our [**security guidelines**](https://core.telegram.org/mtproto/security_guidelines) and take good care of your users' data and privacy.
-4. Please remember to publish **your** code too in order to comply with the licences.
+**Status:** early development.
 
-### API, Protocol documentation
+The repository currently contains an Android host-app scaffold. It opens the official Telegram Web and MAX Web clients in separate Android WebView instances.
 
-Telegram API manuals: https://core.telegram.org/api
+Implemented in the current scaffold:
+- Kotlin Android application in `android-host/`.
+- Two top-level tabs: Telegram and MAX.
+- Separate WebView instances for the two services.
+- Basic domain checks and external-link handoff.
+- Android-only GitHub Actions workflow for building a debug APK.
 
-MTproto protocol manuals: https://core.telegram.org/mtproto
+Not ready yet:
+- A verified release APK or physical-device test.
+- Full file upload/download support, notifications, calls and deep links.
+- Native Telegram or MAX account integration.
+- Real cross-messenger message forwarding.
 
-### Compilation Guide
+The current app is a WebView host, not a native replacement for either messenger.
 
-**Note**: In order to support [reproducible builds](https://core.telegram.org/reproducible-builds), this repo contains dummy release.keystore,  google-services.json and filled variables inside BuildVars.java. Before publishing your own APKs please make sure to replace all these files with your own.
+## Get started
 
-You will require Android Studio 2025.1.4, Android NDK 27.2.12479018 and Android SDK 36.
+### Requirements
 
-1. Clone the Telegram source code with its submodules:
-   ```bash
-   git clone --recursive --shallow-submodules https://github.com/DrKLO/Telegram.git Telegram
-   ```
-   In case you forgot the `--recursive` flag, change to the `Telegram` directory and run:
-   ```bash
-   git submodule init && git submodule update --init --recursive --depth=1
-   ```
-2. Copy your release.keystore into TMessagesProj/config
-3. Fill out RELEASE_KEY_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_STORE_PASSWORD in gradle.properties to access your  release.keystore
-4.  Go to https://console.firebase.google.com/, create two android apps with application IDs org.telegram.messenger and org.telegram.messenger.beta, turn on firebase messaging and download google-services.json, which should be copied to the same folder as TMessagesProj.
-5. Open the project in the Studio (note that it should be opened, NOT imported).
-6. Fill out values in TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java – there’s a link for each of the variables showing where and which data to obtain.
-7. You are ready to compile Telegram.
+- Android Studio with Android SDK 36.
+- JDK 17 or newer.
+- Android phone or emulator running Android 8.0 (API 26) or newer.
 
-### Localization
+### Open and build
 
-We moved all translations to https://translations.telegram.org/en/android/. Please use it.
+1. Clone this repository.
+2. Open the `android-host/` directory in Android Studio.
+3. Allow Android Studio to sync the Gradle project.
+4. Select the `app` run configuration.
+5. Connect an Android phone with USB debugging enabled, or start an emulator.
+6. Press **Run**.
+
+To build a debug APK from a terminal with Gradle 8.13 installed:
+
+```bash
+cd android-host
+gradle :app:assembleDebug
+```
+
+The APK output path is:
+
+```
+android-host/app/build/outputs/apk/debug/app-debug.apk
+```
+
+The GitHub Actions workflow also builds a debug APK when relevant files change on the `telemax-foundation` branch. The artifact is available from the corresponding workflow run after a successful build.
+
+## Repository layout
+
+| Path | Purpose |
+|---|---|
+| `android-host/` | Standalone Kotlin Android application |
+| `telemax-prototype/` | Browser-based UI prototype for layout and interaction review |
+| `docs/PRODUCT_DIRECTION.md` | Product scope and implementation decisions |
+| `docs/PLATFORM_ARCHITECTURE.md` | Android architecture and validation requirements |
+| `docs/RESEARCH_MAX_INTEGRATION.md` | MAX API, protocol and licensing research |
+| `TMessagesProj/` and related upstream directories | Telegram Android source inherited from the upstream repository |
+
+The Telemax host app is currently a separate Gradle project under `android-host/`; it is not yet merged into the upstream Telegram application.
+
+## Product direction
+
+- Android phones only. No Windows, macOS, Linux or desktop app is planned.
+- Keep Telegram and MAX in separate sessions.
+- Make switching between the two services immediate.
+- Keep forwarding manual and require user confirmation.
+- Do not claim that a message was delivered unless a supported integration confirms it.
+
+## Important integration limitations
+
+Telegram and MAX do not provide equivalent public integration paths. Telegram offers a documented API for third-party clients subject to its requirements. MAX's public Bot API is bot-oriented and does not provide general access to a user's personal inbox.
+
+For this reason, cross-service forwarding is not implemented. Reverse-engineered MAX protocol code is not included in this repository. See [MAX integration research](docs/RESEARCH_MAX_INTEGRATION.md).
+
+## Security
+
+- Authentication takes place on the official service pages.
+- Telemax must not collect passwords, one-time codes, cookies or access tokens.
+- Do not add a JavaScript bridge to remote messenger pages.
+- Keep service sessions isolated.
+- Add permissions only for a tested, user-initiated feature.
+
+## Development status and contributions
+
+The project is under active development. Treat the current implementation as an experimental scaffold, not a production-ready messenger. Test changes on a physical Android device before describing a feature as working.
+
+See [Android host instructions](android-host/README.md) and [platform architecture](docs/PLATFORM_ARCHITECTURE.md).
+
+## Upstream source
+
+This repository also contains source code inherited from the [official Telegram Android repository](https://github.com/DrKLO/Telegram). Telegram's own source, build instructions and licensing requirements apply to those upstream directories. Telemax-specific development currently takes place in `android-host/` and the project documentation.

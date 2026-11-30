@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Telemax — prototype</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1118;--panel:#151c27;--panel2:#1b2532;--line:#283446;--muted:#91a0b4;--text:#edf3fb;--blue:#3988ed;--green:#20a879}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,Segoe UI,Arial,sans-serif;min-height:100vh;display:grid;place-items:center;padding:24px}
+.app{width:min(1120px,100%);height:min(760px,calc(100vh - 48px));min-height:560px;border:1px solid var(--line);border-radius:20px;background:#111823;display:grid;grid-template-rows:68px 1fr;overflow:hidden;box-shadow:0 24px 80px #0008}
+.top{display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid var(--line);background:#141c28}
+.brand{font-size:18px;font-weight:700;letter-spacing:.2px}.brand span{color:#8fa4bf;font-weight:400}.tabs{display:flex;gap:7px;background:#0d141e;padding:5px;border:1px solid var(--line);border-radius:12px}
+.tab{border:0;background:transparent;color:var(--muted);padding:9px 18px;border-radius:8px;font-weight:600;cursor:pointer}.tab.active.tg{background:#183454;color:#d9ecff}.tab.active.mx{background:#153b32;color:#d9fff0}
+.profile{color:var(--muted);font-size:12px}.body{display:grid;grid-template-columns:280px 1fr;min-height:0}.sidebar{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:#121a25}
+.sidehead{padding:18px 16px 12px;font-weight:650;display:flex;justify-content:space-between}.search{margin:0 12px 12px;padding:10px 12px;background:#0d141e;border:1px solid var(--line);border-radius:9px;color:var(--muted)}
+.chatlist{overflow:auto}.chat{padding:13px 15px;border-top:1px solid #202b39;cursor:pointer}.chat.selected{background:#1b2b3d;border-left:3px solid var(--blue);padding-left:12px}.chat strong{display:block;font-size:13px;margin-bottom:3px}.chat small{color:var(--muted)}.chat .time{float:right;color:#718197;font-size:11px}
+.conversation{display:flex;flex-direction:column;min-width:0;background:radial-gradient(ellipse at 70% 0%,#1b2b3b 0,transparent 55%),#0f1722}
+.chatbar{padding:17px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.chatbar small{display:block;color:var(--muted);margin-top:3px}
+.messages{flex:1;overflow:auto;padding:26px;display:flex;flex-direction:column;gap:14px}.msg{max-width:min(520px,80%);padding:12px 15px;border:1px solid var(--line);border-radius:14px;background:#1a2532}.msg.mine{align-self:flex-end;background:#173653;border-color:#28537b}.msg small{display:block;color:#9eb0c5;font-size:10px;margin-top:7px}
+.composer{padding:16px 20px;border-top:1px solid var(--line);display:flex;gap:10px}.composer input{flex:1;min-width:0;background:#151f2c;border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--text)}
+button.primary{background:var(--blue);color:white;border:0;border-radius:9px;padding:10px 15px;font-weight:650;cursor:pointer}button.secondary{background:#202d3c;color:#dce7f5;border:1px solid var(--line);border-radius:9px;padding:10px 14px;cursor:pointer}
+.forward{font-size:11px;color:#a8c9ef;cursor:pointer;margin-top:8px;background:none;border:0;padding:0}.status{font-size:11px;color:var(--muted);padding:0 20px 12px}
+.overlay{position:fixed;inset:0;background:#0009;display:none;place-items:center;padding:20px}.overlay.open{display:grid}.dialog{width:min(420px,100%);background:#172231;border:1px solid #34465d;border-radius:16px;padding:22px;box-shadow:0 20px 60px #0009}.dialog h2{margin:0 0 8px;font-size:18px}.dialog p{color:var(--muted);margin:0 0 18px}.dialog label{display:block;margin:10px 0;color:#dbe5f2}.dialog select{width:100%;padding:11px;background:#0f1722;color:var(--text);border:1px solid var(--line);border-radius:9px}.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+@media(max-width:680px){body{padding:0}.app{height:100vh;min-height:0;border-radius:0}.body{grid-template-columns:110px 1fr}.sidehead{font-size:12px;padding:14px 9px}.search{font-size:10px;padding:8px 5px}.chat{padding:12px 8px}.chat strong{font-size:11px}.chat small{font-size:10px}.chat .time{display:none}.messages{padding:15px}.profile{display:none}.tab{padding:8px 11px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top"><div class="brand">telemax <span>/ messenger hub</span></div><nav class="tabs" aria-label="Мессенджеры"><button class="tab active tg" data-service="telegram">Telegram</button><button class="tab mx" data-service="max">MAX</button></nav><div class="profile">Локальный прототип · данные демонстрационные</div></header>
+<div class="body"><aside class="sidebar"><div class="sidehead"><span id="listTitle">Telegram · чаты</span><span>⌕</span></div><div class="search">Поиск по чатам</div><div class="chatlist" id="chatList"></div></aside>
+<main class="conversation"><div class="chatbar"><div><strong id="chatTitle">Команда проекта</strong><small id="chatSub">Telegram · демонстрационный чат</small></div><button class="secondary" id="serviceSwitch">Открыть MAX</button></div><section class="messages" id="messages"></section><div class="status" id="status">Пересылка выполняется вручную — выберите сообщение.</div><form class="composer" id="composer"><input placeholder="Сообщение (макет)" disabled><button class="primary" type="button" disabled>Отправить</button></form></main></div>
+</div>
+<div class="overlay" id="overlay"><div class="dialog"><h2>Переслать сообщение</h2><p id="forwardPreview"></p><label>Куда переслать</label><select id="target"><option value="max">MAX · Избранное</option><option value="telegram">Telegram · Избранное</option></select><div class="actions"><button class="secondary" id="cancel">Отмена</button><button class="primary" id="confirm">Продолжить</button></div></div></div>
+<script>
+const data={telegram:{title:"Telegram",chats:[["Команда проекта","Новый макет уже готов", "10:42"],["Александр","Отправил документы", "09:18"],["Избранное","Заметка на потом", "Вчера"]]},max:{title:"MAX",chats:[["Рабочая группа","Встреча перенесена на 15:00","10:31"],["Мария","Посмотри, пожалуйста","Вчера"],["Избранное","Сохранённое сообщение","Пн"]]}};
+let service="telegram",activeChat=0,selectedText="";
+const $=id=>document.getElementById(id);
+function render(){const d=data[service];$("listTitle").textContent=d.title+" · чаты";$("chatList").innerHTML=d.chats.map((c,i)=>'<div class="chat '+(i===activeChat?'selected':'')+'" data-chat="'+i+'"><span class="time">'+c[2]+'</span><strong>'+c[0]+'</strong><small>'+c[1]+'</small></div>').join("");$("chatTitle").textContent=d.chats[activeChat][0];$("chatSub").textContent=d.title+" · демонстрационный чат";$("serviceSwitch").textContent=service==="telegram"?"Открыть MAX":"Открыть Telegram";$("messages").innerHTML='<div class="msg">Привет! Это демонстрация интерфейса Telemax.<small>Собеседник · 10:40</small><button class="forward" data-text="Привет! Это демонстрация интерфейса Telemax.">↗ Переслать в другой мессенджер</button></div><div class="msg mine">'+d.chats[activeChat][1]+'<small>Вы · 10:42</small><button class="forward" data-text="'+d.chats[activeChat][1]+'">↗ Переслать в другой мессенджер</button></div>'}
+function switchTo(next){service=next;activeChat=0;document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.service===service));render()}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTo(b.dataset.service)));
+$("serviceSwitch").addEventListener("click",()=>switchTo(service==="telegram"?"max":"telegram"));
+$("chatList").addEventListener("click",e=>{const el=e.target.closest("[data-chat]");if(el){activeChat=Number(el.dataset.chat);render()}});
+$("messages").addEventListener("click",e=>{const b=e.target.closest("[data-text]");if(b){selectedText=b.dataset.text;$("forwardPreview").textContent=selectedText;$("target").value=service==="telegram"?"max":"telegram";$("overlay").classList.add("open")}});
+$("cancel").onclick=()=>$("overlay").classList.remove("open");
+$("confirm").onclick=()=>{$("overlay").classList.remove("open");$("status").textContent="Демонстрация: сообщение подготовлено к пересылке. Реальная отправка появится после подключения поддерживаемого API.";};
+render();
+</script>
+</body></html>
