@@ -298,9 +298,6 @@ class MainActivity : Activity() {
                 @Suppress("DEPRECATION")
                 settings.forceDark = WebSettings.FORCE_DARK_AUTO
             }
-            if (Build.VERSION.SDK_INT >= 33) {
-                settings.algorithmicDarkeningAllowed = true
-            }
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
