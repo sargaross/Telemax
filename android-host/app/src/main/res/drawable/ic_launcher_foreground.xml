@@ -4,33 +4,34 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Keep all artwork inside the adaptive-icon safe zone -->
-    <group
-        android:scaleX="0.72"
-        android:scaleY="0.72"
-        android:translateX="15.12"
-        android:translateY="15.12">
+    <path android:fillColor="#090D20" android:pathData="M0,0 H108 V108 H0 Z" />
+    <path android:fillColor="#142A66" android:fillAlpha="0.55"
+        android:pathData="M0,0 H108 V14 C82,19 50,12 0,48 Z" />
+    <path android:fillColor="#20105A" android:fillAlpha="0.48"
+        android:pathData="M108,60 V108 H18 C47,80 76,84 108,60 Z" />
 
-        <!-- Rear violet message bubble -->
-        <path
-            android:fillColor="#9C3DFF"
-            android:pathData="M58,31 H82 C92,31 98,37 98,47 V62 C98,71 93,76 84,77 L87,87 C88,90 85,92 82,90 L68,81 H58 C48,81 42,75 42,65 V47 C42,37 48,31 58,31 Z" />
-        <path
-            android:fillColor="#E9D7FF"
-            android:pathData="M57,48 H83 C85,48 86,50 86,52 C86,54 85,55 83,55 H57 C55,55 54,54 54,52 C54,50 55,48 57,48 Z" />
-        <path
-            android:fillColor="#E9D7FF"
-            android:pathData="M57,61 H78 C80,61 81,63 81,65 C81,67 80,68 78,68 H57 C55,68 54,67 54,65 C54,63 55,61 57,61 Z" />
+    <!-- Telemax wordmark, converted to vector paths -->
+    <path android:fillColor="#FFFFFF" android:pathData="M10 1493H1386V1202H891V0H506V1202H10Z" android:translateX="20.785" android:translateY="30.000" android:scaleX="0.006839" android:scaleY="-0.006839"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M1290 563V461H453Q466 335 544 272Q622 209 762 209Q875 209 993 242Q1112 276 1237 344V68Q1110 20 983 -4Q856 -29 729 -29Q425 -29 256 125Q88 280 88 559Q88 833 253 990Q419 1147 709 1147Q973 1147 1131 988Q1290 829 1290 563ZM922 682Q922 784 862 846Q803 909 707 909Q603 909 538 850Q473 792 457 682Z" android:translateX="30.339" android:translateY="30.000" android:scaleX="0.006839" android:scaleY="-0.006839"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M172 1556H530V0H172Z" android:translateX="39.837" android:translateY="30.000" android:scaleX="0.006839" android:scaleY="-0.006839"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M1290 563V461H453Q466 335 544 272Q622 209 762 209Q875 209 993 242Q1112 276 1237 344V68Q1110 20 983 -4Q856 -29 729 -29Q425 -29 256 125Q88 280 88 559Q88 833 253 990Q419 1147 709 1147Q973 1147 1131 988Q1290 829 1290 563ZM922 682Q922 784 862 846Q803 909 707 909Q603 909 538 850Q473 792 457 682Z" android:translateX="44.638" android:translateY="30.000" android:scaleX="0.006839" android:scaleY="-0.006839"/>
+    <path android:fillColor="#168CFF" android:pathData="M1210 934Q1278 1038 1371 1092Q1465 1147 1577 1147Q1770 1147 1871 1028Q1972 909 1972 682V0H1612V584Q1613 597 1613 611Q1614 625 1614 651Q1614 770 1579 823Q1544 877 1466 877Q1364 877 1308 793Q1253 709 1251 550V0H891V584Q891 770 859 823Q827 877 745 877Q642 877 586 792Q530 708 530 551V0H170V1120H530V956Q596 1051 681 1099Q767 1147 870 1147Q986 1147 1075 1091Q1164 1035 1210 934Z" android:translateX="54.137" android:translateY="30.000" android:scaleX="0.006839" android:scaleY="-0.006839"/>
+    <path android:fillColor="#8D62FF" android:pathData="M674 504Q562 504 505 466Q449 428 449 354Q449 286 494 247Q540 209 621 209Q722 209 791 281Q860 354 860 463V504ZM1221 639V0H860V166Q788 64 698 17Q608 -29 479 -29Q305 -29 196 72Q88 174 88 336Q88 533 223 625Q359 717 649 717H860V745Q860 830 793 869Q726 909 584 909Q469 909 370 886Q271 863 186 817V1090Q301 1118 417 1132Q533 1147 649 1147Q952 1147 1086 1027Q1221 908 1221 639Z" android:translateX="68.730" android:translateY="30.000" android:scaleX="0.006839" android:scaleY="-0.006839"/>
+    <path android:fillColor="#B56BFF" android:pathData="M455 573 51 1120H430L659 788L891 1120H1270L866 575L1290 0H911L659 354L410 0H31Z" android:translateX="78.181" android:translateY="30.000" android:scaleX="0.006839" android:scaleY="-0.006839"/>
 
-        <!-- Front blue message bubble -->
-        <path
-            android:fillColor="#168CFF"
-            android:pathData="M25,23 H54 C65,23 71,29 71,40 V55 C71,66 65,72 54,72 H40 L27,82 C24,84 21,82 22,79 L24,70 C16,67 12,61 12,52 V40 C12,29 18,23 29,23 Z" />
-        <path
-            android:fillColor="#EAF7FF"
-            android:pathData="M26,39 H57 C59,39 61,41 61,43 C61,45 59,47 57,47 H26 C24,47 22,45 22,43 C22,41 24,39 26,39 Z" />
-        <path
-            android:fillColor="#EAF7FF"
-            android:pathData="M26,53 H49 C51,53 53,55 53,57 C53,59 51,61 49,61 H26 C24,61 22,59 22,57 C22,55 24,53 26,53 Z" />
+    <!-- Two chat bubbles kept inside Android's adaptive safe zone -->
+    <group android:scaleX="0.66" android:scaleY="0.66" android:translateX="18" android:translateY="25">
+        <path android:fillColor="#9C3DFF"
+            android:pathData="M58,31 H82 C92,31 98,37 98,47 V62 C98,71 93,76 84,77 L87,87 C88,90 85,92 82,90 L68,81 H58 C48,81 42,75 42,65 V47 C42,37 48,31 58,31 Z"/>
+        <path android:fillColor="#E9D7FF"
+            android:pathData="M57,48 H83 C85,48 86,50 86,52 C86,54 85,55 83,55 H57 C55,55 54,54 54,52 C54,50 55,48 57,48 Z"/>
+        <path android:fillColor="#E9D7FF"
+            android:pathData="M57,61 H78 C80,61 81,63 81,65 C81,67 80,68 78,68 H57 C55,68 54,67 54,65 C54,63 55,61 57,61 Z"/>
+        <path android:fillColor="#168CFF"
+            android:pathData="M25,23 H54 C65,23 71,29 71,40 V55 C71,66 65,72 54,72 H40 L27,82 C24,84 21,82 22,79 L24,70 C16,67 12,61 12,52 V40 C12,29 18,23 29,23 Z"/>
+        <path android:fillColor="#EAF7FF"
+            android:pathData="M26,39 H57 C59,39 61,41 61,43 C61,45 59,47 57,47 H26 C24,47 22,45 22,43 C22,41 24,39 26,39 Z"/>
+        <path android:fillColor="#EAF7FF"
+            android:pathData="M26,53 H49 C51,53 53,55 53,57 C53,59 51,61 49,61 H26 C24,61 22,59 22,57 C22,55 24,53 26,53 Z"/>
     </group>
 </vector>
