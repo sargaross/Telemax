@@ -605,6 +605,15 @@ class MainActivity : Activity() {
                 if (imeVisible) hideNavBar() else revealNavBar()
             }
         }
+
+        @JavascriptInterface
+        fun browsingInteraction() {
+            runOnUiThread {
+                if (imeVisible || navSuppressedByMediaViewer) return@runOnUiThread
+                navSuppressedByComposer = false
+                revealNavBar()
+            }
+        }
     }
 
     private fun installComposerDetection(view: WebView) {
@@ -615,6 +624,7 @@ class MainActivity : Activity() {
               var bridge = window.TelemaxNav;
               var timer = null;
               var recordingPointer = false;
+              var browseTimer = null;
               function isComposer(el) {
                 if (!el || !el.matches) return false;
                 return el.matches('textarea, [contenteditable="true"], [role="textbox"]');
@@ -650,6 +660,14 @@ class MainActivity : Activity() {
                   bridge && bridge.composerInactive();
                 }
               }
+              document.addEventListener('scroll', function() {
+                clearTimeout(browseTimer);
+                browseTimer = setTimeout(function() {
+                  if (!recordingVisible() && !isComposer(document.activeElement) && bridge) {
+                    bridge.browsingInteraction();
+                  }
+                }, 100);
+              }, true);
               document.addEventListener('focusin', function(e) {
                 if (isComposer(e.target)) { if (bridge) bridge.composerActive(); }
               }, true);
