@@ -2,7 +2,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:allowBackup="false"
-        android:label="Telemax Unified"
+        android:label="Telemax Modern"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="true">
@@ -13,7 +13,7 @@
         </activity>
         <service
             android:name=".MessengerNotificationListener"
-            android:label="Telemax Unified notification access"
+            android:label="Доступ к уведомлениям Telemax Modern"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
             android:exported="true">
             <intent-filter>
