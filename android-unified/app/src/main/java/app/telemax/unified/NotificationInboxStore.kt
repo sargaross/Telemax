@@ -21,27 +21,23 @@ object NotificationInboxStore {
         val messages = readArray(prefs.getString(KEY_MESSAGES, null))
         val chatId = messenger.name + "|" + chatTitle
         val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(timestamp))
-        var found = false
+        var unread = 1
         for (i in 0 until chats.length()) {
             val item = chats.optJSONObject(i) ?: continue
             if (item.optString("id") == chatId) {
-                item.put("preview", body)
-                item.put("time", time)
-                item.put("unreadCount", item.optInt("unreadCount") + 1)
-                found = true
+                unread = item.optInt("unreadCount") + 1
+                chats.remove(i)
                 break
             }
         }
-        if (!found) {
-            chats.put(JSONObject()
-                .put("id", chatId)
-                .put("title", chatTitle)
-                .put("preview", body)
-                .put("time", time)
-                .put("messenger", messenger.name)
-                .put("unreadCount", 1)
-                .put("isGroup", false))
-        }
+        chats.put(JSONObject()
+            .put("id", chatId)
+            .put("title", chatTitle)
+            .put("preview", body)
+            .put("time", time)
+            .put("messenger", messenger.name)
+            .put("unreadCount", unread)
+            .put("isGroup", false))
         messages.put(JSONObject()
             .put("id", "$chatId|$timestamp")
             .put("chatId", chatId)
@@ -55,6 +51,20 @@ object NotificationInboxStore {
             .putString(KEY_CHATS, chats.toString())
             .putString(KEY_MESSAGES, messages.toString())
             .apply()
+    }
+
+    @Synchronized
+    fun markRead(context: Context, chatId: String) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val chats = readArray(prefs.getString(KEY_CHATS, null))
+        for (i in 0 until chats.length()) {
+            val item = chats.optJSONObject(i) ?: continue
+            if (item.optString("id") == chatId) {
+                item.put("unreadCount", 0)
+                break
+            }
+        }
+        prefs.edit().putString(KEY_CHATS, chats.toString()).apply()
     }
 
     fun loadChats(context: Context): List<UnifiedChat> {
