@@ -1,64 +1,64 @@
-# MAX integration research
+# Исследование интеграции с MAX
 
-**Status:** research only; no MAX protocol code has been copied into Telemax.
+**Статус:** только исследование; код протокола MAX не копировался в Telemax.
 
-## Repositories reviewed
+## Изученные репозитории
 
 ### MinRussianDeveloper/Max2TG
 
-- Repository: https://github.com/MinRussianDeveloper/Max2TG
+- Репозиторий: https://github.com/MinRussianDeveloper/Max2TG
 - README: https://github.com/MinRussianDeveloper/Max2TG/blob/main/README.md
-- Protocol client: https://github.com/MinRussianDeveloper/Max2TG/blob/main/max_proto/max_client.py
-- Wire client: https://github.com/MinRussianDeveloper/Max2TG/blob/main/max_proto/standalone_client.py
-- Authentication: https://github.com/MinRussianDeveloper/Max2TG/blob/main/max_proto/fresh_auth.py
+- Клиент протокола: https://github.com/MinRussianDeveloper/Max2TG/blob/main/max_proto/max_client.py
+- Клиент соединения: https://github.com/MinRussianDeveloper/Max2TG/blob/main/max_proto/standalone_client.py
+- Аутентификация: https://github.com/MinRussianDeveloper/Max2TG/blob/main/max_proto/fresh_auth.py
 
-The project describes a two-way MAX ↔ Telegram bridge. Its bundled `max_proto/` package implements a MAX client, including chat listing/history, message sending, media handling and forwarding. It uses a custom packet format with MessagePack and a TLS connection. The inspected authentication code targets `api-gost.oneme.ru:443`, and the default profile imitates an Android MAX app build.
+Проект описывает двусторонний мост MAX ↔ Telegram. В его пакете `max_proto/` реализован клиент MAX: список чатов и история, отправка сообщений, обработка медиафайлов и пересылка. Используется собственный формат пакетов с MessagePack и TLS-соединение. Изученный код аутентификации обращается к `api-gost.oneme.ru:443`, а профиль по умолчанию имитирует сборку приложения MAX для Android.
 
-This is evidence that a personal-account integration has been reverse-engineered by a third party. It is **not** an official MAX SDK or a documented public API. The repository README does not identify a license, and the common root license files (`LICENSE`, `LICENSE.md`, `COPYING`, `NOTICE`) were not present at the paths checked. Telemax must not copy, vendor, or redistribute this implementation unless the author provides an explicit compatible license or permission.
+Это показывает, что сторонний разработчик выполнил обратную разработку интеграции с личным аккаунтом. Однако это **не официальный SDK MAX и не документированный публичный API**. В README репозитория лицензия не указана; распространённые файлы лицензии в корне (`LICENSE`, `LICENSE.md`, `COPYING`, `NOTICE`) по проверенным путям отсутствовали. Telemax не должен копировать, включать в свой состав или распространять эту реализацию без явной совместимой лицензии или разрешения автора.
 
 ### ttrroyy/MRTT
 
-- Repository: https://github.com/ttrroyy/MRTT
-- MAX WebView manager: https://github.com/ttrroyy/MRTT/blob/stable/app/src/main/java/com/mrtt/client/MaxAuthWebViewManager.kt
+- Репозиторий: https://github.com/ttrroyy/MRTT
+- Менеджер MAX WebView: https://github.com/ttrroyy/MRTT/blob/stable/app/src/main/java/com/mrtt/client/MaxAuthWebViewManager.kt
 
-This is an Android VPN/tunnelling project, not a MAX client. Its MAX-related code opens `https://web.max.ru` in an Android WebView and inspects page state to detect authentication. It is not a reusable messaging SDK. Its README identifies PolyForm Noncommercial 1.0.0, which is not suitable for copying into a general-purpose distributable Telemax product without separate permission.
+Это проект VPN/туннелирования для Android, а не клиент MAX. Связанный с MAX код открывает `https://web.max.ru` в Android WebView и анализирует состояние страницы для обнаружения аутентификации. Это не готовый SDK для обмена сообщениями. В README указана лицензия PolyForm Noncommercial 1.0.0, которая не подходит для копирования в распространяемый продукт Telemax общего назначения без отдельного разрешения.
 
-### Official MAX Bot API and schema
+### Официальный MAX Bot API и схема
 
-- Official documentation: https://dev.max.ru/docs-api/
-- Official OpenAPI schema repository: https://github.com/max-messenger/api-schema
-- Current API host in the documentation: `platform-api2.max.ru`; authentication uses the `Authorization` header.
+- Официальная документация: https://dev.max.ru/docs-api/
+- Репозиторий официальной схемы OpenAPI: https://github.com/max-messenger/api-schema
+- Текущий хост API в документации: `platform-api2.max.ru`; для аутентификации используется заголовок `Authorization`.
 
-The official API supports bot identities, not arbitrary personal-account sessions. A bot can send messages to a user in a dialog when the user/bot relationship and API rules permit it. The API also supports group chats and channels where the bot has been added; reading a group's message history is restricted to cases where the bot is an administrator. This is useful for a separate bot integration, but it does not expose the signed-in user's ordinary MAX inbox or let Telemax impersonate that user.
+Официальный API предназначен для ботов, а не для произвольных личных аккаунтов. Бот может отправлять сообщения пользователю в диалоге, если это разрешено правилами API и выполнены условия взаимодействия пользователя с ботом. API также поддерживает групповые чаты и каналы, куда добавлен бот; чтение истории сообщений группы ограничено случаями, когда бот является администратором. Это подходит для отдельной интеграции с ботом, но не открывает личную переписку пользователя MAX и не позволяет Telemax выдавать себя за этого пользователя.
 
-The official OpenAPI schema is licensed Apache 2.0. It can be used to generate a bot API adapter, subject to the schema's license and MAX platform terms. It must not be presented as a personal-account SDK.
+Официальная схема OpenAPI опубликована под лицензией Apache 2.0. Её можно использовать для создания адаптера Bot API при соблюдении лицензии схемы и условий платформы MAX. Нельзя представлять такую интеграцию как SDK для личного аккаунта.
 
-## Technical and security assessment
+## Техническая оценка и безопасность
 
-| Area | Finding | Telemax implication |
+| Область | Результат | Вывод для Telemax |
 |---|---|---|
-| Official client source | No official MAX client source was identified in this research | Do not assume the client can be forked |
-| Official public integration | Official MAX Bot API and Apache-2.0 OpenAPI schema are available | Supports bot conversations and permitted groups/channels, not the user's general personal inbox |
-| Third-party personal-account client | Max2TG contains reverse-engineered protocol code | Experimental only; protocol may change or access may be restricted |
-| Authentication | Max2TG handles phone verification and stores an auth bundle | Never collect or transmit user codes/tokens through Telemax servers |
-| Session storage | Inspected Max2TG helper writes auth state as JSON | Any future native integration must use Android Keystore-backed protection, not plaintext JSON |
-| Android app data extraction | Max2TG includes ADB/root-based extraction from app preferences | Not viable for ordinary non-rooted Android users; do not build around it |
-| Licensing | No license file found at common root paths in Max2TG; MRTT declares non-commercial terms | Do not copy either project's implementation into Telemax |
+| Исходный код официального клиента | В ходе исследования исходный код официального клиента MAX не найден | Нельзя считать, что клиент можно форкнуть |
+| Официальная публичная интеграция | Доступны официальный MAX Bot API и схема OpenAPI под Apache 2.0 | Поддерживаются боты и разрешённые группы/каналы, но не общий личный ящик пользователя |
+| Сторонний клиент личного аккаунта | Max2TG содержит код протокола, полученный обратной разработкой | Только экспериментальное решение; протокол может измениться, доступ может быть ограничен |
+| Аутентификация | Max2TG обрабатывает подтверждение по телефону и сохраняет набор данных сеанса | Никогда не собирать и не передавать коды/токены пользователя через серверы Telemax |
+| Хранение сеанса | Изученный помощник Max2TG записывает состояние аутентификации в JSON | Будущая нативная интеграция должна использовать защиту Android Keystore, а не открытый JSON |
+| Извлечение данных Android | Max2TG включает извлечение данных приложения через ADB/root и настройки приложения | Не подходит обычным пользователям без root; не строить на этом функциональность |
+| Лицензирование | В корне Max2TG не найден файл лицензии; MRTT указывает некоммерческие условия | Не копировать реализацию ни одного из проектов в Telemax |
 
-The inspected Max2TG authentication scripts print verification tokens and write session bundles to local files. That is a further reason not to reuse their authentication flow as-is. Any future integration must use an explicit user-controlled sign-in flow, protect credentials with Android Keystore, and avoid sending session secrets to Telemax infrastructure.
+Изученные скрипты аутентификации Max2TG выводят проверочные токены и записывают наборы данных сеанса в локальные файлы. Это дополнительная причина не использовать такой сценарий входа без изменений. Любая будущая интеграция должна использовать явный сценарий входа под контролем пользователя, защищать учётные данные через Android Keystore и не отправлять секреты сеанса в инфраструктуру Telemax.
 
-## Decision for Telemax
+## Решение для Telemax
 
-1. **Do not import Max2TG or MRTT source code.** There is no verified compatible license for the former, and the latter is non-commercial.
-2. Keep MAX as an isolated service adapter behind a narrow interface. The UI must not depend on MAX protocol details.
-3. For the first runnable Android milestone, evaluate opening the official MAX web client (`https://web.max.ru`) in its own isolated, persistent WebView session. This is a feasibility path, not a claim that embedded login, notifications, calls or media are guaranteed to work.
-4. Use the official MAX Bot API/OpenAPI schema only for explicitly bot-based features. Clearly distinguish a bot conversation from the user's personal account.
-5. Treat reverse-engineered protocol support as out of scope unless MAX publishes an official supported API or the project obtains clear authorization and a suitable license. Do not silently fall back to private endpoints.
-6. Cross-service forwarding remains disabled until a supported route is demonstrated end-to-end.
+1. **Не импортировать исходный код Max2TG или MRTT.** Для первого не подтверждена совместимая лицензия, второе распространяется на некоммерческих условиях.
+2. Оставить MAX отдельным адаптером сервиса с узким интерфейсом. Интерфейс приложения не должен зависеть от деталей протокола MAX.
+3. Для первой рабочей версии Android рассматривать открытие официальной веб-версии MAX (`https://web.max.ru`) в отдельном изолированном постоянном WebView. Это проверка реализуемости, а не гарантия работы встроенного входа, уведомлений, звонков или медиа.
+4. Использовать официальный MAX Bot API и схему OpenAPI только для функций, явно работающих через бота. Чётко отличать переписку с ботом от личного аккаунта пользователя.
+5. Считать поддержку протокола, полученного обратной разработкой, вне рамок проекта, пока MAX не опубликует официальный поддерживаемый API или проект не получит явное разрешение и подходящую лицензию. Не переключаться незаметно на закрытые конечные точки.
+6. Не включать пересылку между сервисами, пока поддерживаемый способ доставки не будет проверен от начала до конца.
 
-## Next validation tasks
+## Следующие проверки
 
-- Android: validate the official Telegram and MAX web clients in separate WebView instances and confirm that login state remains isolated after restart.
-- Verify navigation, file upload/download, clipboard, notifications, accessibility, keyboard behavior and session persistence separately for each service.
-- Test on physical Android devices and different supported Android/WebView versions.
-- Keep the existing message-forwarding UI in demo state until a supported delivery mechanism is available.
+- Android: проверить официальные веб-версии Telegram и MAX в отдельных экземплярах WebView и убедиться, что состояние входа остаётся изолированным после перезапуска.
+- Отдельно проверить навигацию, загрузку и скачивание файлов, буфер обмена, уведомления, специальные возможности, работу клавиатуры и сохранение сеанса для каждого сервиса.
+- Проверить работу на физических устройствах Android и разных поддерживаемых версиях Android/WebView.
+- Оставить существующий интерфейс пересылки в демонстрационном режиме, пока не появится поддерживаемый механизм доставки.
