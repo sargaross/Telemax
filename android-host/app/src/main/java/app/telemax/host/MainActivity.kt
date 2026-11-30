@@ -724,19 +724,36 @@ class MainActivity : Activity() {
         fun chatViewChanged(visible: Boolean, serviceName: String) {
             runOnUiThread {
                 if (serviceName != active.name) return@runOnUiThread
-                // The dock stays visible in chats and is explicitly restored when leaving one.
-                navSuppressedByChat = false
-                if (!visible && !navSuppressedByMediaViewer && !imeVisible) {
+                navSuppressedByChat = visible
+                if (visible) {
                     navRevealTask?.let(uiHandler::removeCallbacks)
                     navRevealTask = null
+                    hideNavBar()
+                } else if (!navSuppressedByMediaViewer && !imeVisible) {
                     navSuppressedByComposer = false
-                    revealNavBar()
-                } else if (!navSuppressedByComposer && !navSuppressedByMediaViewer && !imeVisible) {
                     revealNavBar()
                 }
             }
         }
 
+        @JavascriptInterface
+        fun mainScrollChanged(scrolling: Boolean) {
+            runOnUiThread {
+                if (navSuppressedByChat || imeVisible || navSuppressedByComposer ||
+                    navSuppressedByMediaViewer) return@runOnUiThread
+                if (scrolling) {
+                    navHideTask?.let(uiHandler::removeCallbacks)
+                    navHideTask = null
+                    hideNavBar()
+                } else {
+                    navHideTask?.let(uiHandler::removeCallbacks)
+                    navHideTask = Runnable {
+                        navHideTask = null
+                        revealNavBar()
+                    }.also { uiHandler.postDelayed(it, 650) }
+                }
+            }
+        }
         @JavascriptInterface
         fun composerActive() {
             runOnUiThread {
@@ -824,13 +841,18 @@ class MainActivity : Activity() {
                   bridge && bridge.composerInactive();
                 }
               }
+              var scrollStopTimer = null;
               document.addEventListener('scroll', function() {
-                clearTimeout(browseTimer);
-                browseTimer = setTimeout(function() {
-                  if (!recordingVisible() && !isComposer(document.activeElement) && bridge) {
-                    bridge.browsingInteraction();
-                  }
-                }, 100);
+                if (window.__telemaxIsChatOpen && window.__telemaxIsChatOpen()) return;
+                if (!recordingVisible() && !isComposer(document.activeElement) && bridge) {
+                  bridge.mainScrollChanged(true);
+                  clearTimeout(scrollStopTimer);
+                  scrollStopTimer = setTimeout(function() {
+                    if (!(window.__telemaxIsChatOpen && window.__telemaxIsChatOpen())) {
+                      bridge.mainScrollChanged(false);
+                    }
+                  }, 220);
+                }
               }, true);
               document.addEventListener('focusin', function(e) {
                 if (isComposer(e.target)) { if (bridge) bridge.composerActive(); }
@@ -891,11 +913,18 @@ class MainActivity : Activity() {
               }
               function chatOpen() {
                 var path = (location.pathname + location.hash).toLowerCase();
-                if (/(^|[\/#])(chat|conversation|messages?)([\/?#]|$)/.test(path)) return true;
-                var editor = Array.from(document.querySelectorAll(
-                  'textarea, [contenteditable="true"], [role="textbox"]'
-                )).some(visible);
-                if (!editor) return false;
+                if (/(^|[\\/#])(chat|conversation|messages?)([\\/?#]|$)/.test(path)) return true;
+                var editors = Array.from(document.querySelectorAll(
+                  'textarea, [contenteditable="true"], [role="textbox"], input'
+                )).filter(visible);
+                var messageEditor = editors.some(function(el) {
+                  var hint = [el.getAttribute('placeholder'), el.getAttribute('aria-label'),
+                    el.getAttribute('data-placeholder'), el.getAttribute('title')].join(' ').toLowerCase();
+                  var rect = el.getBoundingClientRect();
+                  return /(message|сообщен|написать|write a message|send a message)/.test(hint) &&
+                    rect.bottom > window.innerHeight * 0.55;
+                });
+                if (messageEditor) return true;
                 var pane = document.querySelector(
                   '[data-testid*="message-list"], [data-testid*="chat-view"], ' +
                   '[class*="messages-container"], [class*="message-list"], ' +
@@ -903,8 +932,11 @@ class MainActivity : Activity() {
                   '[class*="conversation-view"], [class*="bubbles"], ' +
                   '[class*="chat-info"], [class*="chat-header"]'
                 );
-                return visible(pane);
+                return visible(pane) && editors.some(function(el) {
+                  return el.getBoundingClientRect().bottom > window.innerHeight * 0.55;
+                });
               }
+              window.__telemaxIsChatOpen = chatOpen;
               function check() {
                 var state = chatOpen();
                 if (state !== lastState) {
@@ -1038,7 +1070,7 @@ class MainActivity : Activity() {
     }
 
     private fun revealNavBar() {
-        if (navSuppressedByComposer || navSuppressedByMediaViewer) return
+        if (navSuppressedByComposer || navSuppressedByMediaViewer || navSuppressedByChat) return
         navHideTask?.let(uiHandler::removeCallbacks)
         navHideTask = null
         if (!navHidden) {
