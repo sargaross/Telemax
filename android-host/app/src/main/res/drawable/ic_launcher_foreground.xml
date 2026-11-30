@@ -4,18 +4,25 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Rear message bubble -->
+    <!-- Rear violet message bubble -->
     <path
-        android:fillColor="#238DFF"
-        android:pathData="M27,23 H64 C72,23 78,29 78,37 V56 C78,64 72,70 64,70 H48 L35,81 V70 C27,68 21,62 21,54 V37 C21,29 27,23 35,23 Z" />
+        android:fillColor="#9C3DFF"
+        android:pathData="M58,31 H82 C92,31 98,37 98,47 V62 C98,71 93,76 84,77 L87,87 C88,90 85,92 82,90 L68,81 H58 C48,81 42,75 42,65 V47 C42,37 48,31 58,31 Z" />
+    <path
+        android:fillColor="#E9D7FF"
+        android:pathData="M57,48 H83 C85,48 86,50 86,52 C86,54 85,55 83,55 H57 C55,55 54,54 54,52 C54,50 55,48 57,48 Z" />
+    <path
+        android:fillColor="#E9D7FF"
+        android:pathData="M57,61 H78 C80,61 81,63 81,65 C81,67 80,68 78,68 H57 C55,68 54,67 54,65 C54,63 55,61 57,61 Z" />
 
-    <!-- Front message bubble -->
+    <!-- Front blue message bubble -->
     <path
-        android:fillColor="#8057F5"
-        android:pathData="M48,42 H75 C83,42 89,48 89,56 V72 C89,80 83,86 75,86 H62 L49,96 V86 C41,84 36,78 36,70 V56 C36,48 42,42 50,42 Z" />
-
-    <!-- Clean white connection mark -->
+        android:fillColor="#168CFF"
+        android:pathData="M25,23 H54 C65,23 71,29 71,40 V55 C71,66 65,72 54,72 H40 L27,82 C24,84 21,82 22,79 L24,70 C16,67 12,61 12,52 V40 C12,29 18,23 29,23 Z" />
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M43,45 C43,43 45,42 47,43 L70,53 C72,54 72,57 70,58 L61,63 L57,74 C56,77 53,77 52,74 L47,62 L40,58 C37,56 38,53 41,52 L57,55 L44,48 C43,47 42,46 43,45 Z" />
+        android:fillColor="#EAF7FF"
+        android:pathData="M26,39 H57 C59,39 61,41 61,43 C61,45 59,47 57,47 H26 C24,47 22,45 22,43 C22,41 24,39 26,39 Z" />
+    <path
+        android:fillColor="#EAF7FF"
+        android:pathData="M26,53 H49 C51,53 53,55 53,57 C53,59 51,61 49,61 H26 C24,61 22,59 22,57 C22,55 24,53 26,53 Z" />
 </vector>
