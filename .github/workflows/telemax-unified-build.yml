@@ -2,12 +2,12 @@ name: Сборка Telemax Modern
 
 on:
   push:
-    branches: [sandbox]
+    branches: [Modern]
     paths:
       - "android-unified/**"
       - ".github/workflows/telemax-unified-build.yml"
   pull_request:
-    branches: [sandbox]
+    branches: [Modern]
     paths:
       - "android-unified/**"
       - ".github/workflows/telemax-unified-build.yml"
