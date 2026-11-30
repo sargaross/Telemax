@@ -15,7 +15,7 @@ Implemented in the current scaffold:
 - Two top-level tabs: Telegram and MAX.
 - Separate WebView instances for the two services.
 - Basic domain checks and external-link handoff.
-- Android-only GitHub Actions workflow for building a debug APK.
+- Android-only GitHub Actions workflow for building a debug APK on `master`.
 
 Not ready yet:
 - A verified release APK or physical-device test.
@@ -55,7 +55,7 @@ The APK output path is:
 android-host/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The GitHub Actions workflow also builds a debug APK when relevant files change on the `telemax-foundation` branch. The artifact is available from the corresponding workflow run after a successful build.
+The GitHub Actions workflow runs for relevant changes on `master` and pull requests targeting `master`. After a successful run, download the `telemax-android-debug-apk` artifact from that workflow run.
 
 ## Repository layout
 
