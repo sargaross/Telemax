@@ -96,7 +96,7 @@ class MainActivity : Activity() {
             pageBackground = Color.rgb(10, 16, 25)
             panelColor = Color.rgb(20, 30, 44)
             headerColor = Color.rgb(13, 21, 32)
-            navBackground = Color.argb(236, 17, 26, 39)
+            navBackground = Color.argb(174, 17, 26, 39)
             selectedColor = Color.argb(172, 42, 91, 132)
             mutedText = Color.rgb(151, 169, 190)
             primaryText = Color.WHITE
@@ -104,7 +104,7 @@ class MainActivity : Activity() {
             pageBackground = Color.rgb(244, 247, 251)
             panelColor = Color.WHITE
             headerColor = Color.WHITE
-            navBackground = Color.argb(242, 255, 255, 255)
+            navBackground = Color.argb(174, 255, 255, 255)
             selectedColor = Color.rgb(220, 238, 255)
             mutedText = Color.rgb(100, 116, 139)
             primaryText = Color.rgb(23, 33, 43)
@@ -176,9 +176,9 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(dp(6), dp(6), dp(6), dp(6))
             background = GradientDrawable().apply {
-                setColor(if (darkTheme) Color.argb(226, 18, 29, 45) else Color.argb(226, 255, 255, 255))
+                setColor(navBackground)
                 cornerRadius = dp(25).toFloat()
-                setStroke(dp(1), if (darkTheme) Color.argb(95, 155, 190, 225) else Color.argb(150, 255, 255, 255))
+                setStroke(dp(1), if (darkTheme) Color.argb(85, 155, 190, 225) else Color.argb(105, 255, 255, 255))
             }
             elevation = dp(10).toFloat()
         }
