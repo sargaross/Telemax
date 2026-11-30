@@ -37,7 +37,6 @@ class MainActivity : Activity() {
     private lateinit var telegramTab: TextView
     private lateinit var maxTab: TextView
     private lateinit var progress: ProgressBar
-    private lateinit var refresh: TextView
     private var active = Service.TELEGRAM
     private var pendingWebPermissionRequest: PermissionRequest? = null
     private var pendingWebPermissionNames: Array<String> = emptyArray()
@@ -90,22 +89,7 @@ class MainActivity : Activity() {
             includeFontPadding = false
         }
 
-        refresh = TextView(this).apply {
-            text = "↻"
-            textSize = 25f
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(220, 232, 244))
-            background = roundedDrawable(panelColor, dp(14))
-            contentDescription = "Refresh current messenger"
-            isClickable = true
-            isFocusable = true
-            setOnClickListener {
-                currentWebView().reload()
-            }
-        }
-
         topLine.addView(brand, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        topLine.addView(refresh, LinearLayout.LayoutParams(dp(42), dp(42)))
 
         val switcher = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
