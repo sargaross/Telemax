@@ -51,7 +51,6 @@ class MainActivity : Activity() {
     private lateinit var telegramTab: LinearLayout
     private lateinit var maxTab: LinearLayout
     private lateinit var navBar: LinearLayout
-    private lateinit var switchButton: TextView
     private lateinit var progress: ProgressBar
     private var active = Service.TELEGRAM
     private val uiHandler = Handler(Looper.getMainLooper())
@@ -133,7 +132,7 @@ class MainActivity : Activity() {
 
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(7), dp(14), dp(7))
+            setPadding(dp(18), dp(12), dp(18), dp(12))
             setBackgroundColor(headerColor)
         }
 
@@ -152,26 +151,6 @@ class MainActivity : Activity() {
         }
 
         topLine.addView(brand, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        switchButton = TextView(this).apply {
-            text = "M"
-            textSize = 18f
-            typeface = Typeface.create("sans-serif-rounded", Typeface.BOLD)
-            gravity = Gravity.CENTER
-            includeFontPadding = false
-            setTextColor(primaryText)
-            background = GradientDrawable().apply {
-                setColor(if (darkTheme) Color.rgb(35, 49, 67) else Color.rgb(235, 243, 251))
-                cornerRadius = dp(18).toFloat()
-                setStroke(dp(1), if (darkTheme) Color.argb(90, 155, 190, 225) else Color.rgb(220, 230, 240))
-            }
-            isClickable = true
-            isFocusable = true
-            contentDescription = "Переключить на MAX"
-            setOnClickListener {
-                select(if (active == Service.TELEGRAM) Service.MAX else Service.TELEGRAM, true)
-            }
-        }
-        topLine.addView(switchButton, LinearLayout.LayoutParams(dp(38), dp(38)))
         header.addView(topLine)
 
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -196,7 +175,27 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
-        navBar = LinearLayout(this)
+        navBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+            background = GradientDrawable().apply {
+                setColor(navBackground)
+                cornerRadius = dp(25).toFloat()
+                setStroke(dp(1), if (darkTheme) Color.argb(85, 155, 190, 225) else Color.argb(105, 255, 255, 255))
+            }
+            elevation = dp(10).toFloat()
+        }
+        telegramTab = createNavTab(Service.TELEGRAM)
+        maxTab = createNavTab(Service.MAX)
+        navBar.addView(telegramTab, LinearLayout.LayoutParams(0, dp(48), 1f))
+        navBar.addView(maxTab, LinearLayout.LayoutParams(0, dp(48), 1f))
+        val navParams = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(62), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        ).apply {
+            setMargins(dp(18), dp(5), dp(18), dp(9))
+        }
+        content.addView(navBar, navParams)
         setContentView(root)
         root.viewTreeObserver.addOnGlobalLayoutListener {
             val visibleFrame = Rect()
@@ -240,7 +239,7 @@ class MainActivity : Activity() {
             .setTitle("Добро пожаловать в Telemax")
             .setMessage(
                 "Telemax открывает Telegram и MAX в одном приложении.\n\n" +
-                    "• Переключайтесь между Telegram и MAX кнопкой в правом верхнем углу.\n" +
+                    "• Переключайтесь между Telegram и MAX с помощью панели внизу.\n" +
                     "• Войдите в каждый сервис под своей учётной записью.\n" +
                     "• Для копий уведомлений разрешите Telemax доступ к уведомлениям Android.\n\n" +
                     "Важно: переписки и функции мессенджеров предоставляет их веб-версия."
@@ -469,7 +468,8 @@ class MainActivity : Activity() {
         if (active == service && telegramView.visibility == View.VISIBLE && maxView.visibility == View.GONE ||
             active == service && maxView.visibility == View.VISIBLE && telegramView.visibility == View.GONE
         ) {
-            updateSwitchButton()
+            updateTab(telegramTab, service == Service.TELEGRAM)
+            updateTab(maxTab, service == Service.MAX)
             return
         }
         val target = if (service == Service.TELEGRAM) telegramView else maxView
@@ -482,7 +482,8 @@ class MainActivity : Activity() {
         maxView.alpha = 1f
         telegramView.visibility = if (service == Service.TELEGRAM) View.VISIBLE else View.GONE
         maxView.visibility = if (service == Service.MAX) View.VISIBLE else View.GONE
-        updateSwitchButton()
+        updateTab(telegramTab, service == Service.TELEGRAM)
+        updateTab(maxTab, service == Service.MAX)
         brand.contentDescription = "Telemax. Открыта вкладка " + service.title
         if (animate) {
             target.alpha = 0f
@@ -494,13 +495,6 @@ class MainActivity : Activity() {
         val currentProgress = currentWebView().progress
         progress.progress = currentProgress
         progress.visibility = if (currentProgress in 1..99) View.VISIBLE else View.GONE
-    }
-
-    private fun updateSwitchButton() {
-        if (!::switchButton.isInitialized) return
-        val target = if (active == Service.TELEGRAM) Service.MAX else Service.TELEGRAM
-        switchButton.text = if (target == Service.MAX) "M" else "➤"
-        switchButton.contentDescription = "Переключить на " + target.title
     }
 
     private fun createNavTab(service: Service): LinearLayout {
@@ -782,7 +776,6 @@ class MainActivity : Activity() {
     }
 
     private fun revealNavBar() {
-        return
         if (navSuppressedByComposer || navSuppressedByMediaViewer) return
         navHideTask?.let(uiHandler::removeCallbacks)
         navHideTask = null
@@ -802,7 +795,6 @@ class MainActivity : Activity() {
     }
 
     private fun hideNavBar() {
-        return
         if (navHidden || isFinishing) return
         navHidden = true
         navBar.animate().cancel()
@@ -823,15 +815,15 @@ class MainActivity : Activity() {
         ViewGroup.LayoutParams.MATCH_PARENT,
         ViewGroup.LayoutParams.MATCH_PARENT
     ).apply {
-        bottomMargin = 0
+        bottomMargin = dp(76)
     }
 
     private fun updateWebViewBottomInset(inset: Int) {
         if (!::telegramView.isInitialized || !::maxView.isInitialized) return
         listOf(telegramView, maxView).forEach { webView ->
             val params = webView.layoutParams as? FrameLayout.LayoutParams ?: return@forEach
-            if (params.bottomMargin != 0) {
-                params.bottomMargin = 0
+            if (params.bottomMargin != inset) {
+                params.bottomMargin = inset
                 webView.layoutParams = params
             }
         }
