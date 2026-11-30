@@ -537,8 +537,75 @@ class MainActivity : Activity() {
                     }
                 }
             }
-            loadUrl(service.url)
+            loadDataWithBaseURL("https://demo.telemax.local/", demoMessengerHtml(service), "text/html", "UTF-8", null)
         }
+    }
+
+    private fun demoMessengerHtml(service: Service): String {
+        val telegram = service == Service.TELEGRAM
+        val title = if (telegram) "Telegram" else "MAX"
+        val accent = if (telegram) "#2AABEE" else "#6C5CE7"
+        val data = if (telegram) listOf(
+            arrayOf("А","Александр Волков","Привет! Как насчёт встречи?","10:42","#4D9DE0"),
+            arrayOf("М","Мария Соколова","Отправила фотографии","09:18","#E879A5"),
+            arrayOf("Д","Дмитрий Орлов","Спасибо, договорились","Вчера","#36A88A"),
+            arrayOf("Е","Екатерина Миронова","Увидимся завтра","Вчера","#D99A42"),
+            arrayOf("И","Илья Ковалёв","Отличная идея","Пн","#8B78D6"),
+            arrayOf("А","Анна Белова","Голосовое сообщение","Вс","#D47D67")
+        ) else listOf(
+            arrayOf("Н","Никита Смирнов","Ты уже посмотрел файл?","11:05","#27A78B"),
+            arrayOf("О","Ольга Фёдорова","Хорошо, до встречи","10:20","#E58B63"),
+            arrayOf("С","Сергей Павлов","Созвонимся вечером","Вчера","#6689D8"),
+            arrayOf("В","Виктория Лебедева","Спасибо!","Вчера","#C477A5"),
+            arrayOf("П","Павел Морозов","Переслал документ","Пн","#9A83D5"),
+            arrayOf("Т","Татьяна Романова","Доброе утро","Вс","#C49A4A")
+        )
+        val rows = data.joinToString("") { c ->
+            """<button class="contact" onclick="openChat('${c[1]}','${c[0]}','${c[4]}','${c[2]}')">
+            <span class="avatar" style="background:${c[4]}">${c[0]}</span>
+            <span class="contact-main"><span class="name">${c[1]}</span><span class="preview">${c[2]}</span></span>
+            <span class="time">${c[3]}</span></button>"""
+        }
+        return """
+        <!doctype html><html lang="ru"><head><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+        <style>
+        *{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#17212b;font-family:Arial,sans-serif}
+        .top{height:60px;background:#fff;display:flex;align-items:center;padding:0 18px;gap:12px;border-bottom:1px solid #edf0f4}
+        .logo{width:36px;height:36px;border-radius:12px;background:$accent;color:white;display:grid;place-items:center;font-weight:bold}
+        .heading{font-size:19px;font-weight:700;flex:1}.demo{font-size:10px;letter-spacing:.7px;color:$accent;background:#edf7fd;padding:6px 9px;border-radius:20px;font-weight:700}
+        .search{margin:15px 16px 10px;background:#e9eef4;border-radius:12px;padding:12px 14px;color:#7b8794;font-size:14px}
+        .section{padding:10px 18px 7px;color:#8793a1;font-size:11px;font-weight:700;letter-spacing:1px}
+        .contact{width:100%;border:0;background:transparent;display:flex;align-items:center;text-align:left;padding:12px 17px;gap:12px;min-height:76px;color:inherit}
+        .contact:active{background:#e8eef5}.avatar{width:49px;height:49px;border-radius:50%;display:grid;place-items:center;color:white;font-size:20px;font-weight:600;flex-shrink:0}
+        .contact-main{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1;border-bottom:1px solid #edf0f4;padding-bottom:13px}
+        .name{font-size:15px;font-weight:600}.preview{font-size:13px;color:#84909e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .time{font-size:11px;color:#9aa4af;align-self:flex-start;padding-top:3px}
+        .hint{margin:18px 18px 100px;padding:12px 14px;border-radius:12px;background:#eaf3fb;color:#718096;font-size:12px;line-height:1.5;text-align:center}
+        .fab{position:fixed;right:22px;bottom:26px;width:56px;height:56px;border:0;border-radius:18px;background:$accent;color:white;font-size:27px}
+        .chat{display:none;position:fixed;inset:0;background:#e9eff5;z-index:5;flex-direction:column}
+        .chat-head{height:62px;background:#fff;display:flex;align-items:center;padding:0 14px;gap:12px}
+        .back{border:0;background:transparent;font-size:26px;color:$accent}.chat-person{font-size:15px;font-weight:700;flex:1}
+        .messages{flex:1;overflow:auto;padding:18px 13px;display:flex;flex-direction:column;gap:10px}
+        .bubble{max-width:82%;background:#fff;border-radius:14px 14px 14px 4px;padding:11px 13px;font-size:14px;line-height:1.4}
+        .mine{align-self:flex-end;background:#d9f3ff;border-radius:14px 14px 4px 14px}
+        .composer{display:flex;gap:8px;padding:10px;background:#fff}.composer input{flex:1;border:0;background:#f0f3f6;border-radius:22px;padding:12px 15px;font-size:14px;outline:none}
+        .send{border:0;border-radius:50%;width:43px;height:43px;background:$accent;color:white;font-size:18px}
+        </style></head><body>
+        <header class="top"><div class="logo">${if (telegram) "➤" else "M"}</div><div class="heading">$title</div><span class="demo">DEMO</span></header>
+        <div id="list"><div class="search">⌕ &nbsp; Поиск</div><div class="section">ПОСЛЕДНИЕ ЧАТЫ</div>$rows
+        <div class="hint">Демонстрационный режим · Все контакты и сообщения вымышлены.</div>
+        <button class="fab" onclick="alert('Демонстрационный режим')">＋</button></div>
+        <section class="chat" id="chat"><div class="chat-head"><button class="back" onclick="closeChat()">‹</button><span class="avatar" id="chatAvatar" style="width:40px;height:40px"></span><span class="chat-person" id="chatName"></span></div>
+        <div class="messages" id="messages"></div><form class="composer" onsubmit="sendMessage(event)"><input id="messageInput" placeholder="Сообщение" autocomplete="off"><button class="send" type="submit">➤</button></form></section>
+        <script>
+        function openChat(n,l,c,last){document.getElementById('chatName').textContent=n;let a=document.getElementById('chatAvatar');a.textContent=l;a.style.background=c;
+        document.getElementById('messages').innerHTML='<div class="bubble">'+last+'</div><div class="bubble">Привет! Это тестовый диалог в Telemax.</div><div class="bubble mine">Проверяю демонстрационный режим.</div>';
+        document.getElementById('list').style.display='none';document.getElementById('chat').style.display='flex';}
+        function closeChat(){document.getElementById('chat').style.display='none';document.getElementById('list').style.display='block';}
+        function sendMessage(e){e.preventDefault();let i=document.getElementById('messageInput'),t=i.value.trim();if(!t)return;let b=document.createElement('div');b.className='bubble mine';b.textContent=t;document.getElementById('messages').appendChild(b);i.value='';b.scrollIntoView({behavior:'smooth'});}
+        </script></body></html>
+        """.trimIndent()
     }
 
     private fun grantPendingWebPermissions() {
