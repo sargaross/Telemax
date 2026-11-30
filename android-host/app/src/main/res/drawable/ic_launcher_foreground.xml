@@ -5,6 +5,11 @@
     android:viewportHeight="108">
 
     <!-- MAX-inspired broadcast tower mark, centered within the adaptive-icon safe zone. -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.72"
+        android:scaleY="0.72">
     <path
         android:fillColor="#B8E9FF"
         android:fillAlpha="0.62"
@@ -48,4 +53,5 @@
     <path
         android:fillColor="#FFFFFFFF"
         android:pathData="M39,84 C44,81 49,79 54,79 C59,79 64,81 69,84 L73,89 L35,89 Z" />
+    </group>
 </vector>
