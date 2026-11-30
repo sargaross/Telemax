@@ -112,8 +112,6 @@ class MainActivity : Activity() {
         navBar.bringToFront()
         select(if (intent.getStringExtra(MessengerNotificationListener.EXTRA_SOURCE) == MessengerNotificationListener.SOURCE_MAX) Service.MAX else Service.TELEGRAM)
         installNavAutoHide()
-        requestMediaPermissionsOnLaunch()
-        showFirstLaunchGuideIfNeeded()
     }
 
     private fun applyThemePalette() {
@@ -596,7 +594,7 @@ class MainActivity : Activity() {
         <div id="list"><div class="search">⌕ &nbsp; Поиск</div><div class="section">ПОСЛЕДНИЕ ЧАТЫ</div>$rows
         <div class="hint">Демонстрационный режим · Все контакты и сообщения вымышлены.</div>
         <button class="fab" onclick="alert('Демонстрационный режим')">＋</button></div>
-        <section class="chat" id="chat"><div class="chat-head"><button class="back" onclick="closeChat()">‹</button><span class="avatar" id="chatAvatar" style="width:40px;height:40px"></span><span class="chat-person" id="chatName"></span></div>
+        <section class="chat chat-view" id="chat"><div class="chat-head"><button class="back" onclick="closeChat()">‹</button><span class="avatar" id="chatAvatar" style="width:40px;height:40px"></span><span class="chat-person" id="chatName"></span></div>
         <div class="messages" id="messages"></div><form class="composer" onsubmit="sendMessage(event)"><input id="messageInput" placeholder="Сообщение" autocomplete="off"><button class="send" type="submit">➤</button></form></section>
         <script>
         function openChat(n,l,c,last){document.getElementById('chatName').textContent=n;let a=document.getElementById('chatAvatar');a.textContent=l;a.style.background=c;
