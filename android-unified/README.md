@@ -1,43 +1,43 @@
 # Telemax Unified (Android)
 
-A separate native Android application for a combined Telegram/MAX inbox. It has its own Gradle project and application ID (`app.telemax.unified`), so it can be installed alongside Telemax Classic.
+Отдельное нативное приложение Android с единым списком переписок Telegram и MAX. У него собственный проект Gradle и идентификатор приложения (`app.telemax.unified`), поэтому его можно установить одновременно с Telemax Classic.
 
-## Current implementation
+## Текущая реализация
 
-- One combined inbox with search and filters for all, unread, Telegram and MAX.
-- Optional Android `NotificationListenerService` captures incoming notification previews from installed Telegram and MAX apps after the user explicitly enables notification access in Android Settings.
-- Notification previews are stored locally in the app's private storage and grouped into conversations by service and notification title.
-- Opening a conversation marks its current unread counter as read.
-- A conversation view displays the notification text captured by Android.
-- TDLib Android runtime is included, with a direct Telegram client transport foundation supporting phone, code and two-step-password authorization states. The authorization UI and live chat/history synchronization are not yet connected to the inbox.
-- Independent APK and package identity.
+- Единый список переписок с поиском и фильтрами: все, непрочитанные, Telegram и MAX.
+- Дополнительная служба Android `NotificationListenerService` получает предварительный просмотр входящих уведомлений установленных приложений Telegram и MAX после того, как пользователь явно разрешит доступ к уведомлениям в настройках Android.
+- Предварительные просмотры уведомлений сохраняются локально в закрытом хранилище приложения и группируются в переписки по сервису и заголовку уведомления.
+- При открытии переписки её текущий счётчик непрочитанных сообщений сбрасывается.
+- Экран переписки показывает текст уведомлений, полученных Android.
+- В приложение включена среда выполнения TDLib для Android и основа транспорта прямого клиента Telegram с поддержкой состояний авторизации по телефону, коду и паролю двухэтапной проверки. Экран авторизации и синхронизация переписок/истории пока не подключены к единому списку.
+- Отдельный APK и собственный идентификатор пакета.
 
-## Telegram: standalone mode
+## Telegram: автономный режим
 
-The intended direct Telegram mode does **not** require the official Telegram app. It uses TDLib, Telegram's client library, to connect as an authorized user client. The current code contains the transport/authentication foundation only; it is not yet a complete usable Telegram login or inbox integration.
+Планируемый режим прямого подключения к Telegram **не требует** установки официального приложения Telegram. Он использует TDLib — клиентскую библиотеку Telegram — для подключения от имени авторизованного пользователя. В текущем коде есть только основа транспорта и аутентификации; полноценный вход в Telegram и интеграция списка переписок ещё не готовы.
 
-Telegram client API credentials (`api_id` and `api_hash`) are required. They must be registered at https://my.telegram.org and must not be committed to this public repository. A future setup screen will accept/configure them securely. The user will then authorize Telemax with their own phone number and Telegram verification flow.
+Для работы необходимы учётные данные клиентского API Telegram (`api_id` и `api_hash`). Их нужно зарегистрировать на https://my.telegram.org и нельзя добавлять в этот публичный репозиторий. В будущем отдельный экран настройки позволит безопасно ввести эти данные. Затем пользователь сможет авторизовать Telemax с помощью своего номера телефона и процедуры подтверждения Telegram.
 
-## Notification mirror (optional compatibility path)
+## Копирование уведомлений (дополнительный режим совместимости)
 
-The notification mirror still requires the official Telegram and/or MAX app to be installed, their notifications enabled, and notification access granted to Telemax. This path is only a fallback preview mechanism: it does not import historical chat messages, guarantee every message, or provide sending/replies.
+Для копирования уведомлений необходимо установить официальное приложение Telegram и/или MAX, включить в них уведомления и предоставить Telemax доступ к уведомлениям Android. Этот режим предназначен только для предварительного просмотра: он не импортирует историю переписок, не гарантирует получение каждого сообщения и не позволяет отправлять сообщения или отвечать на них.
 
-## MAX integration constraints
+## Ограничения интеграции с MAX
 
-- MAX's published developer API is a bot API. It supports bot conversations and bot-managed chats; it is not a general user-client API for reading a person's ordinary personal inbox.
-- Telemax must not claim to connect a personal MAX account or retrieve personal conversations through a bot token.
-- MAX support can be added for supported bot conversations, subject to the platform's API and authorization requirements.
+- Опубликованный API разработчика MAX предназначен для ботов. Он поддерживает переписки с ботами и чаты, которыми управляют боты, но не является универсальным API личного клиента для чтения обычного личного ящика пользователя.
+- Telemax не должен заявлять о подключении личного аккаунта MAX или получении личных переписок через токен бота.
+- Поддержку MAX можно добавить для разрешённых сценариев с ботами при соблюдении требований API и авторизации платформы.
 
-## Security and local data
+## Безопасность и локальные данные
 
-- Never embed Telegram account credentials, Telegram API credentials, or MAX bot tokens in source control or a public APK.
-- TDLib keeps its own database under the app-private files directory.
-- Notification content is stored locally in app-private storage and is not uploaded by this code.
-- Android notification access can be revoked in system settings at any time.
+- Никогда не добавляйте в систему контроля версий или публичный APK учётные данные Telegram, ключи клиентского API Telegram или токены ботов MAX.
+- TDLib хранит собственную базу данных в закрытом каталоге файлов приложения.
+- Содержимое уведомлений хранится локально в закрытом хранилище приложения и не загружается в сеть этим кодом.
+- Доступ Android к уведомлениям можно в любой момент отозвать в системных настройках.
 
-## Build
+## Сборка
 
-Open this directory in Android Studio or run `gradle :app:assembleDebug`.
+Откройте этот каталог в Android Studio или выполните команду `gradle :app:assembleDebug`.
 
-APK: `app/build/outputs/apk/debug/app-debug.apk`  
-Application ID: `app.telemax.unified`.
+Путь к APK: `app/build/outputs/apk/debug/app-debug.apk`  
+Идентификатор приложения: `app.telemax.unified`.
