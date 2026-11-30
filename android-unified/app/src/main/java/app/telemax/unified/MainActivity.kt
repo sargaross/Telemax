@@ -227,7 +227,16 @@ class MainActivity : Activity() {
             setPadding(0, 0, 0, dp(18))
             setOnClickListener { showInbox() }
         })
-        if (chat.messenger == Messenger.MAX) {\n            body.addView(text(\n                "Диагностика ответа: " + NotificationInboxStore.replyDiagnostics(this, chat.id),\n                12f, accent\n            ).apply {\n                setPadding(dp(13), dp(13), dp(13), dp(13))\n                background = rounded(surface, 14)\n            })\n        }\n        val messages = repository.messagesFor(chat.id)
+        if (chat.messenger == Messenger.MAX) {
+            body.addView(text(
+                "Диагностика ответа: " + NotificationInboxStore.replyDiagnostics(this, chat.id),
+                12f, accent
+            ).apply {
+                setPadding(dp(13), dp(13), dp(13), dp(13))
+                background = rounded(surface, 14)
+            })
+        }
+        val messages = repository.messagesFor(chat.id)
         if (messages.isEmpty()) {
             body.addView(text("История переписки недоступна через системные уведомления.", 13f, muted))
         }
