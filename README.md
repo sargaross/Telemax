@@ -4,6 +4,10 @@ Telemax is an **Android phone app project** focused on quick switching between T
 
 > Telemax is an independent, unofficial project. It is not affiliated with Telegram or MAX.
 
+[![Download latest Android APK](https://img.shields.io/badge/СКАЧАТЬ-APK%20ДЛЯ%20ANDROID-2ea44f?style=for-the-badge&logo=android)](https://github.com/sargaross/Telemax/releases/download/v0.1.0/Telemax-0.1.0.apk)
+
+**[Скачать последнюю доступную версию для Android](https://github.com/sargaross/Telemax/releases/download/v0.1.0/Telemax-0.1.0.apk)** · [Все релизы](https://github.com/sargaross/Telemax/releases)
+
 ## Current status
 
 **Status:** early development.
