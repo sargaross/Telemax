@@ -47,13 +47,26 @@ You can also build from Android Studio using **Build → Build Bundle(s) / APK(s
 - Top-level navigation is restricted to the currently configured service domains; external HTTP(S) links are handed to the system browser.
 - Back navigation is handled by the active service WebView.
 
+## Background notifications
+
+Telemax can mirror system notifications posted by the installed Android apps:
+
+- Telegram: `org.telegram.messenger` (plus its beta/web package variants).
+- MAX: `ru.oneme.app`.
+
+Tap the gear button in Telemax, enable **Notification access** in Android settings, and allow Telemax to post notifications. On Android 13 and newer, the separate notification-display permission is also required.
+
+The Android notification-listener service is managed by the operating system and can receive supported app notifications while Telemax's activity is closed. Telemax filters events to the package names above and does not store notification contents. Android grants notification-listener access at device level, so the service technically receives callbacks for other apps too, but ignores them.
+
+This mirrors notifications from the native Telegram and MAX apps installed on the same phone. It does not create push delivery from the Telegram/MAX Web pages inside Telemax. The feature must be tested on a physical device; battery restrictions and vendor Android settings can affect delivery.
+
 ## Known limitations
 
 This is an early WebView host scaffold, not a native Telegram or MAX client.
 
 - The project has not yet been confirmed by a successful CI build and physical-device test.
 - The current service-domain allowlists may need adjustment after validating official login flows. Add only verified domains.
-- File chooser, downloads, notifications, calls, media permissions and deep links are not implemented.
+- File chooser, downloads, native calls and deep links are not implemented.
 - Android WebView behavior can vary with the installed system WebView provider.
 - Web-client functionality may differ from the official native messenger apps.
 - There is no real cross-messenger forwarding. Any forwarding UI in the prototype is demonstrative only.
