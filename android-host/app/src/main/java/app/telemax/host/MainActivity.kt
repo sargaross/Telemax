@@ -580,7 +580,8 @@ class MainActivity : Activity() {
               document.addEventListener('focusout', function(e) {
                 if (isComposer(e.target)) {
                   clearTimeout(timer);
-                  timer = setTimeout(showIfIdle, 350);
+                  // Restore the navigation panel immediately when the composer loses focus.
+                  showIfIdle();
                 }
               }, true);
               document.addEventListener('pointerdown', function(e) {
