@@ -1,16 +1,14 @@
-name: Telemax builds
+name: Telemax Android build
 
 on:
   push:
     branches:
       - telemax-foundation
     paths:
-      - "desktop/**"
       - "android-host/**"
       - ".github/workflows/telemax-build.yml"
   pull_request:
     paths:
-      - "desktop/**"
       - "android-host/**"
       - ".github/workflows/telemax-build.yml"
   workflow_dispatch:
@@ -19,27 +17,6 @@ permissions:
   contents: read
 
 jobs:
-  windows-desktop:
-    runs-on: windows-latest
-    defaults:
-      run:
-        working-directory: desktop
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Install dependencies
-        run: npm install
-      - name: Build Windows installer
-        run: npm run dist:win
-      - uses: actions/upload-artifact@v4
-        with:
-          name: telemax-windows-installer
-          path: desktop/release/*.exe
-          if-no-files-found: error
-          retention-days: 14
-
   android-host:
     runs-on: ubuntu-latest
     defaults:
