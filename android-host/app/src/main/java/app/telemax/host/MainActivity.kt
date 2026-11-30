@@ -724,9 +724,14 @@ class MainActivity : Activity() {
         fun chatViewChanged(visible: Boolean, serviceName: String) {
             runOnUiThread {
                 if (serviceName != active.name) return@runOnUiThread
-                // Keep the bottom dock visible while opening and using chats.
+                // The dock stays visible in chats and is explicitly restored when leaving one.
                 navSuppressedByChat = false
-                if (!navSuppressedByComposer && !navSuppressedByMediaViewer && !imeVisible) {
+                if (!visible && !navSuppressedByMediaViewer && !imeVisible) {
+                    navRevealTask?.let(uiHandler::removeCallbacks)
+                    navRevealTask = null
+                    navSuppressedByComposer = false
+                    revealNavBar()
+                } else if (!navSuppressedByComposer && !navSuppressedByMediaViewer && !imeVisible) {
                     revealNavBar()
                 }
             }
