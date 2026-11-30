@@ -456,7 +456,12 @@ class MainActivity : Activity() {
     }
 
     private fun installNavDragGesture() {
-        val touchListener = View.OnTouchListener { view, event ->
+        telegramTab.setOnTouchListener(createNavTouchListener(Service.TELEGRAM))
+        maxTab.setOnTouchListener(createNavTouchListener(Service.MAX))
+    }
+
+    private fun createNavTouchListener(tappedService: Service): View.OnTouchListener =
+        View.OnTouchListener { view, event ->
             val width = content.width.toFloat().coerceAtLeast(1f)
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -470,18 +475,22 @@ class MainActivity : Activity() {
                     val dx = event.rawX - navDownX
                     if (!navDragging && kotlin.math.abs(dx) > dp(8)) navDragging = true
                     if (navDragging) {
-                        val towardMax = (navOrigin == Service.TELEGRAM && dx > 0) ||
+                        val destination = if (
+                            (navOrigin == Service.TELEGRAM && dx > 0) ||
                             (navOrigin == Service.MAX && dx < 0)
-                        val destination = if (towardMax) Service.MAX else Service.TELEGRAM
+                        ) {
+                            if (navOrigin == Service.TELEGRAM) Service.MAX else Service.TELEGRAM
+                        } else navOrigin
                         if (destination != navOrigin) {
                             val distance = kotlin.math.abs(dx).coerceAtMost(width)
                             val fraction = (distance / width).coerceIn(0f, 1f)
+                            val direction = if (dx > 0) 1f else -1f
                             val outgoing = if (navOrigin == Service.TELEGRAM) telegramView else maxView
                             val incoming = if (destination == Service.TELEGRAM) telegramView else maxView
                             outgoing.visibility = View.VISIBLE
                             incoming.visibility = View.VISIBLE
-                            outgoing.translationX = if (navOrigin == Service.TELEGRAM) -distance else distance
-                            incoming.translationX = if (destination == Service.TELEGRAM) -width + distance else width - distance
+                            outgoing.translationX = direction * distance
+                            incoming.translationX = -direction * width + direction * distance
                             outgoing.alpha = 1f - fraction * 0.12f
                             incoming.alpha = 0.88f + fraction * 0.12f
                         } else {
@@ -500,17 +509,12 @@ class MainActivity : Activity() {
                     } else navOrigin
                     val wasDrag = navDragging
                     navDragging = false
-                    if (wasDrag) {
-                        if (destination != navOrigin) {
-                            settleNavPreview(destination)
-                        } else {
-                            settleNavPreview(navOrigin)
-                        }
+                    if (wasDrag && event.actionMasked == MotionEvent.ACTION_UP) {
+                        settleNavPreview(destination)
                     } else {
                         resetNavPreview()
-                        if (event.actionMasked == MotionEvent.ACTION_UP) {
-                            val target = if (event.rawX < view.width / 2f + view.left) Service.TELEGRAM else Service.MAX
-                            select(target, true)
+                        if (!wasDrag && event.actionMasked == MotionEvent.ACTION_UP) {
+                            select(tappedService, true)
                         }
                     }
                     view.parent?.requestDisallowInterceptTouchEvent(false)
@@ -519,9 +523,6 @@ class MainActivity : Activity() {
                 else -> true
             }
         }
-        telegramTab.setOnTouchListener(touchListener)
-        maxTab.setOnTouchListener(touchListener)
-    }
 
     private fun resetNavPreview() {
         telegramView.animate().cancel()
@@ -543,10 +544,10 @@ class MainActivity : Activity() {
             return
         }
         incoming.visibility = View.VISIBLE
-        val destinationSign = if (destination == Service.MAX) 1f else -1f
+        val direction = if (destination == Service.MAX) 1f else -1f
         incoming.animate().translationX(0f).alpha(1f).setDuration(170).start()
         outgoing.animate()
-            .translationX(-destinationSign * width)
+            .translationX(direction * width)
             .alpha(0.88f)
             .setDuration(170)
             .withEndAction {
