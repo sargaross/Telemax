@@ -400,6 +400,7 @@ class MainActivity : Activity() {
                     installComposerDetection(view)
                     installChatViewDetection(view, service)
                     installComposeButtonLift(view)
+                    if (service == Service.MAX) installMaxNavigationMenu(view)
                     installMediaViewerDetection(view, service)
                 }
 
@@ -1025,6 +1026,180 @@ class MainActivity : Activity() {
                 subtree:true, childList:true, attributes:true,
                 attributeFilter:['aria-label','title','data-testid','class','style']
               });
+            })();
+        """.trimIndent()
+        view.evaluateJavascript(script, null)
+    }
+
+    private fun installMaxNavigationMenu(view: WebView) {
+        val script = """
+            (function() {
+              if (window.__telemaxMaxMenuInstalled) return;
+              window.__telemaxMaxMenuInstalled = true;
+
+              var menuRoot = null;
+              var navRoot = null;
+              var targets = {};
+              var observerTimer = null;
+
+              var definitions = [
+                {key:'contacts', title:'Контакты', pattern:/^(contacts?|контакты?)$/i, icon:'●'},
+                {key:'calls', title:'Звонки', pattern:/^(calls?|звонки?|вызовы?)$/i, icon:'☎'},
+                {key:'chats', title:'Чаты', pattern:/^(chats?|чаты?)$/i, icon:'▤'},
+                {key:'settings', title:'Настройки', pattern:/^(settings?|настройки)$/i, icon:'⚙'}
+              ];
+
+              function textOf(el) {
+                if (!el) return '';
+                return [
+                  el.getAttribute && el.getAttribute('aria-label'),
+                  el.getAttribute && el.getAttribute('title'),
+                  el.getAttribute && el.getAttribute('data-testid'),
+                  el.innerText,
+                  el.textContent
+                ].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+              }
+
+              function visible(el) {
+                if (!el || !el.getClientRects().length) return false;
+                var s = getComputedStyle(el);
+                return s.display !== 'none' && s.visibility !== 'hidden' &&
+                  Number(s.opacity) > 0.02;
+              }
+
+              function findTargets() {
+                var found = {};
+                var nodes = document.querySelectorAll(
+                  'button, [role="button"], a, [aria-label], [title], [data-testid]'
+                );
+                for (var i = 0; i < nodes.length; i++) {
+                  var el = nodes[i];
+                  if (!visible(el)) continue;
+                  var rect = el.getBoundingClientRect();
+                  if (rect.bottom < window.innerHeight * 0.62) continue;
+                  var value = textOf(el);
+                  for (var j = 0; j < definitions.length; j++) {
+                    var d = definitions[j];
+                    if (found[d.key] || !d.pattern.test(value)) continue;
+                    var clickable = el.closest('button, [role="button"], a') || el;
+                    if (clickable && visible(clickable)) found[d.key] = clickable;
+                  }
+                }
+                return found;
+              }
+
+              function findNavRoot(found) {
+                var first = found.contacts || found.calls || found.chats || found.settings;
+                if (!first) return null;
+                var node = first;
+                for (var depth = 0; node && depth < 8; depth++, node = node.parentElement) {
+                  var rect = node.getBoundingClientRect();
+                  if (rect.bottom < window.innerHeight * 0.72) continue;
+                  if (rect.height > window.innerHeight * 0.42) continue;
+                  var count = Object.keys(found).filter(function(key) {
+                    return node.contains(found[key]);
+                  }).length;
+                  if (count >= 3) return node;
+                }
+                return null;
+              }
+
+              function buildMenu() {
+                if (menuRoot) return;
+                menuRoot = document.createElement('div');
+                menuRoot.id = 'telemax-max-nav-menu';
+                menuRoot.style.cssText =
+                  'position:fixed;right:18px;bottom:88px;z-index:2147483647;' +
+                  'display:flex;flex-direction:column;align-items:flex-end;' +
+                  'font-family:Arial,sans-serif;pointer-events:none;';
+                var panel = document.createElement('div');
+                panel.style.cssText =
+                  'display:none;min-width:190px;margin-bottom:10px;padding:7px;' +
+                  'border:1px solid rgba(140,150,165,.28);border-radius:18px;' +
+                  'background:rgba(248,250,253,.96);color:#182230;' +
+                  'box-shadow:0 8px 30px rgba(0,0,0,.2);backdrop-filter:blur(20px);' +
+                  '-webkit-backdrop-filter:blur(20px);pointer-events:auto;';
+                panel.id = 'telemax-max-nav-panel';
+
+                definitions.forEach(function(def) {
+                  var item = document.createElement('button');
+                  item.type = 'button';
+                  item.style.cssText =
+                    'display:flex;align-items:center;gap:13px;width:100%;height:46px;' +
+                    'padding:0 13px;border:0;border-radius:12px;background:transparent;' +
+                    'color:inherit;font-size:15px;text-align:left;';
+                  item.innerHTML =
+                    '<span style="width:24px;text-align:center;font-size:18px">' +
+                    def.icon + '</span><span>' + def.title + '</span>';
+                  item.addEventListener('click', function() {
+                    var target = targets[def.key];
+                    if (target) {
+                      panel.style.display = 'none';
+                      try { target.click(); } catch (e) {}
+                    }
+                  });
+                  panel.appendChild(item);
+                });
+
+                var toggle = document.createElement('button');
+                toggle.type = 'button';
+                toggle.setAttribute('aria-label', 'Открыть навигацию MAX');
+                toggle.style.cssText =
+                  'width:54px;height:54px;border:1px solid rgba(140,150,165,.3);' +
+                  'border-radius:50%;background:rgba(248,250,253,.96);color:#182230;' +
+                  'box-shadow:0 5px 22px rgba(0,0,0,.2);font-size:27px;' +
+                  'line-height:1;pointer-events:auto;backdrop-filter:blur(20px);' +
+                  '-webkit-backdrop-filter:blur(20px);';
+                toggle.innerHTML =
+                  '<svg width="25" height="25" viewBox="0 0 24 24" fill="none" ' +
+                  'stroke="currentColor" stroke-width="2.2" stroke-linecap="round">' +
+                  '<path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+                toggle.addEventListener('click', function(event) {
+                  event.stopPropagation();
+                  panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+                });
+                document.addEventListener('click', function(event) {
+                  if (!menuRoot.contains(event.target)) panel.style.display = 'none';
+                }, true);
+                menuRoot.appendChild(panel);
+                menuRoot.appendChild(toggle);
+                document.body.appendChild(menuRoot);
+              }
+
+              function refresh() {
+                targets = findTargets();
+                var root = findNavRoot(targets);
+                if (root) {
+                  if (navRoot && navRoot !== root) {
+                    navRoot.style.removeProperty('display');
+                    navRoot.style.removeProperty('visibility');
+                  }
+                  navRoot = root;
+                  navRoot.style.setProperty('display', 'none', 'important');
+                  buildMenu();
+                  menuRoot.style.display = 'flex';
+                } else {
+                  if (navRoot) {
+                    navRoot.style.removeProperty('display');
+                    navRoot = null;
+                  }
+                  if (menuRoot) {
+                    menuRoot.style.display = 'none';
+                    var panel = document.getElementById('telemax-max-nav-panel');
+                    if (panel) panel.style.display = 'none';
+                  }
+                }
+              }
+
+              refresh();
+              new MutationObserver(function() {
+                clearTimeout(observerTimer);
+                observerTimer = setTimeout(refresh, 180);
+              }).observe(document.documentElement, {
+                subtree:true, childList:true, attributes:true,
+                attributeFilter:['aria-label','title','class','style','data-testid']
+              });
+              window.addEventListener('resize', refresh, true);
             })();
         """.trimIndent()
         view.evaluateJavascript(script, null)
