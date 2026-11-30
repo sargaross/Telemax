@@ -26,6 +26,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
 
 class MainActivity : Activity() {
     private enum class Service(val title: String, val url: String, val allowedHosts: List<String>) {
@@ -152,9 +153,7 @@ class MainActivity : Activity() {
             )
             .setPositiveButton("Настроить уведомления") { _, _ ->
                 prefs.edit().putBoolean("first_guide_shown", true).apply()
-                if (!MessengerNotificationListener.isAccessEnabled(this)) {
-                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-                }
+                startNotificationSetup()
             }
             .setNegativeButton("Позже") { _, _ ->
                 prefs.edit().putBoolean("first_guide_shown", true).apply()
@@ -165,16 +164,40 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (
-            MessengerNotificationListener.isAccessEnabled(this) &&
-            Build.VERSION.SDK_INT >= 33 &&
+        val prefs = getSharedPreferences("telemax_classic", MODE_PRIVATE)
+        if (prefs.getBoolean("awaiting_notification_listener_return", false)) {
+            prefs.edit().putBoolean("awaiting_notification_listener_return", false).apply()
+            if (MessengerNotificationListener.isAccessEnabled(this)) {
+                Toast.makeText(this, "Доступ к уведомлениям включён", Toast.LENGTH_SHORT).show()
+            } else {
+                AlertDialog.Builder(this)
+                    .setTitle("Доступ не включён")
+                    .setMessage("Чтобы Telemax мог показывать копии уведомлений, включите переключатель Telemax на системном экране доступа к уведомлениям.")
+                    .setPositiveButton("Повторить") { _, _ -> openNotificationListenerSettings() }
+                    .setNegativeButton("Позже", null)
+                    .show()
+            }
+        }
+    }
+
+    private fun startNotificationSetup() {
+        if (MessengerNotificationListener.isAccessEnabled(this)) {
+            Toast.makeText(this, "Доступ к уведомлениям уже включён", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
-            requestPermissions(
-                arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
-                NOTIFICATION_PERMISSION_REQUEST
-            )
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), NOTIFICATION_PERMISSION_REQUEST)
+        } else {
+            openNotificationListenerSettings()
         }
+    }
+
+    private fun openNotificationListenerSettings() {
+        getSharedPreferences("telemax_classic", MODE_PRIVATE)
+            .edit().putBoolean("awaiting_notification_listener_return", true).apply()
+        startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -332,7 +355,11 @@ class MainActivity : Activity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == NOTIFICATION_PERMISSION_REQUEST) return
+        if (requestCode == NOTIFICATION_PERMISSION_REQUEST) {
+            // Notification permission and notification-listener access are separate Android grants.
+            openNotificationListenerSettings()
+            return
+        }
 
         if (requestCode != WEB_PERMISSION_REQUEST) return
 
