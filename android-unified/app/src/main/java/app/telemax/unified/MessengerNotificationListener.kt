@@ -1,5 +1,6 @@
 package app.telemax.unified
 
+import android.app.RemoteInput
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 
@@ -22,7 +23,20 @@ class MessengerNotificationListener : NotificationListenerService() {
 
         val conversation = extras.getCharSequence("android.conversationTitle")?.toString()
             ?.trim()?.takeIf { it.isNotBlank() } ?: title
-        val sender = if (conversation != title) title else title
+        val sender = title
+        if (messenger == Messenger.MAX) {
+            val actions = notification.actions.orEmpty()
+            val remoteInputs = actions.flatMap { it.remoteInputs.orEmpty().toList() }
+            NotificationInboxStore.recordReplyDiagnostics(
+                applicationContext,
+                Messenger.MAX.name + "|" + conversation,
+                actions.size,
+                remoteInputs.map { input ->
+                    val label = input.label?.toString()?.takeIf { it.isNotBlank() } ?: "Без подписи"
+                    label + if (input.allowFreeFormInput) " · свободный ввод" else " · выбор"
+                }
+            )
+        }
         NotificationInboxStore.add(
             applicationContext,
             messenger,
