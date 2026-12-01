@@ -110,11 +110,6 @@ class MainActivity : Activity() {
         super.onStop()
     }
 
-    override fun onDestroy() {
-        CookieManager.getInstance().flush()
-        super.onDestroy()
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
@@ -1380,6 +1375,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        CookieManager.getInstance().flush()
         navHideTask?.let(uiHandler::removeCallbacks)
         navRevealTask?.let(uiHandler::removeCallbacks)
         navBar.animate().cancel()
