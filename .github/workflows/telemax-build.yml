@@ -57,7 +57,6 @@ jobs:
       - name: Сборка отладочного APK
         working-directory: android-host
         env:
-          TELEMAX_SIGNING_STORE_FILE: ${{ env.TELEMAX_SIGNING_STORE_FILE }}
           TELEMAX_SIGNING_STORE_PASSWORD: ${{ secrets.TELEMAX_SIGNING_STORE_PASSWORD }}
           TELEMAX_SIGNING_KEY_ALIAS: ${{ secrets.TELEMAX_SIGNING_KEY_ALIAS }}
           TELEMAX_SIGNING_KEY_PASSWORD: ${{ secrets.TELEMAX_SIGNING_KEY_PASSWORD }}
