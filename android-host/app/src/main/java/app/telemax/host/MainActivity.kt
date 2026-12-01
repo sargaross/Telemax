@@ -637,6 +637,9 @@ class MainActivity : Activity() {
         ) {
             updateTab(telegramTab, service == Service.TELEGRAM)
             updateTab(maxTab, service == Service.MAX)
+            currentWebView().evaluateJavascript(
+                "window.__telemaxCheckChatView && window.__telemaxCheckChatView()", null
+            )
             return
         }
         val target = if (service == Service.TELEGRAM) telegramView else maxView
