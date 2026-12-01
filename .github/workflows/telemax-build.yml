@@ -71,5 +71,19 @@ jobs:
           path: android-host/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Сборка Release APK
+        working-directory: android-host
+        env:
+          TELEMAX_SIGNING_STORE_PASSWORD: ${{ secrets.TELEMAX_SIGNING_STORE_PASSWORD }}
+          TELEMAX_SIGNING_KEY_ALIAS: ${{ secrets.TELEMAX_SIGNING_KEY_ALIAS }}
+          TELEMAX_SIGNING_KEY_PASSWORD: ${{ secrets.TELEMAX_SIGNING_KEY_PASSWORD }}
+        run: gradle :app:assembleRelease
+      - name: Загрузка Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: telemax-android-release-apk
+          path: android-host/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
 
 # Rebuild trigger
