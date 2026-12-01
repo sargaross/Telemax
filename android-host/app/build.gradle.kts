@@ -3,6 +3,17 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val signingStoreFile = System.getenv("TELEMAX_SIGNING_STORE_FILE")
+val signingStorePassword = System.getenv("TELEMAX_SIGNING_STORE_PASSWORD")
+val signingKeyAlias = System.getenv("TELEMAX_SIGNING_KEY_ALIAS")
+val signingKeyPassword = System.getenv("TELEMAX_SIGNING_KEY_PASSWORD")
+val hasPersistentSigning = listOf(
+    signingStoreFile,
+    signingStorePassword,
+    signingKeyAlias,
+    signingKeyPassword
+).all { !it.isNullOrBlank() }
+
 android {
     namespace = "app.telemax.host"
     compileSdk = 36
@@ -14,6 +25,25 @@ android {
         targetSdk = 35
         versionCode = 2
         versionName = "1.0.1"
+    }
+
+    signingConfigs {
+        if (hasPersistentSigning) {
+            create("persistent") {
+                storeFile = file(signingStoreFile!!)
+                storePassword = signingStorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("debug") {
+            if (hasPersistentSigning) {
+                signingConfig = signingConfigs.getByName("persistent")
+            }
+        }
     }
 
     compileOptions {
