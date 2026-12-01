@@ -277,6 +277,14 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun updateSystemNavigationBarForChat(inChat: Boolean) {
+        // Keep Android navigation controls available in chats; use a solid backdrop there.
+        window.navigationBarColor = if (inChat) panelColor else Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+    }
+
     private fun hideStatusBar() {
         // Keep Android's system navigation bar visible, but draw the app behind it.
         @Suppress("DEPRECATION")
@@ -756,6 +764,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 if (serviceName != active.name) return@runOnUiThread
                 navSuppressedByChat = visible
+                updateSystemNavigationBarForChat(visible)
                 if (visible) {
                     navRevealTask?.let(uiHandler::removeCallbacks)
                     navRevealTask = null
@@ -1011,6 +1020,7 @@ class MainActivity : Activity() {
               var timer = null;
               var scrollTimer = null;
               var scrolling = false;
+              var dockVisible = true;
               var button = null;
               function label(el) {
                 return [
@@ -1047,7 +1057,7 @@ class MainActivity : Activity() {
                 if (!button) button = findButton();
                 if (!button) return;
                 var inChat = !!(window.__telemaxIsChatOpen && window.__telemaxIsChatOpen());
-                var hidden = scrolling || inChat;
+                var hidden = scrolling || inChat || !dockVisible;
                 button.style.setProperty('opacity', hidden ? '0' : '1', 'important');
                 button.style.setProperty('visibility', hidden ? 'hidden' : 'visible', 'important');
                 button.style.setProperty('pointer-events', hidden ? 'none' : 'auto', 'important');
@@ -1067,6 +1077,10 @@ class MainActivity : Activity() {
                   applyScrollState();
                 }, 650);
               }, true);
+              window.__telemaxSetDockVisible = function(visible) {
+                dockVisible = !!visible;
+                applyScrollState();
+              };
               lift();
               new MutationObserver(function() {
                 clearTimeout(timer);
@@ -1335,11 +1349,13 @@ class MainActivity : Activity() {
         if (!navHidden) {
             navBar.alpha = 1f
             navBar.translationY = 0f
+            currentWebView().evaluateJavascript("window.__telemaxSetDockVisible && window.__telemaxSetDockVisible(true)", null)
             return
         }
         navHidden = false
         navBar.visibility = View.VISIBLE
         navBar.layoutParams = navBar.layoutParams.apply { height = dp(62) }
+        currentWebView().evaluateJavascript("window.__telemaxSetDockVisible && window.__telemaxSetDockVisible(true)", null)
         updateWebViewBottomInset(dp(76))
         navBar.alpha = 0f
         navBar.translationY = dp(18).toFloat()
@@ -1350,6 +1366,7 @@ class MainActivity : Activity() {
     private fun hideNavBar(preserveWebViewInset: Boolean = false) {
         if (navHidden || isFinishing) return
         navHidden = true
+        currentWebView().evaluateJavascript("window.__telemaxSetDockVisible && window.__telemaxSetDockVisible(false)", null)
         navBar.animate().cancel()
         navBar.animate().alpha(0f).translationY(dp(18).toFloat()).setDuration(180).withLayer()
             .withEndAction {
