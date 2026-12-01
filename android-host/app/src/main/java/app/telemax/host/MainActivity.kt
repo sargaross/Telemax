@@ -17,6 +17,7 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.os.Handler
 import android.os.Looper
 import android.os.Build
@@ -27,13 +28,16 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
-import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import org.json.JSONObject
 import android.webkit.ValueCallback
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -42,10 +46,18 @@ import android.widget.TextView
 import android.widget.Toast
 
 class MainActivity : Activity() {
-    private enum class Service(val title: String, val url: String, val allowedHosts: List<String>) {
-        TELEGRAM("Telegram", "https://web.telegram.org/", listOf("telegram.org", "t.me")),
-        MAX("MAX", "https://web.max.ru/", listOf("max.ru"))
+    private enum class Service(
+        val title: String,
+        val url: String,
+        val allowedHosts: List<String>,
+        val bridgeOrigin: String
+    ) {
+        TELEGRAM("Telegram", "https://web.telegram.org/", listOf("telegram.org", "t.me"), "https://web.telegram.org"),
+        MAX("MAX", "https://web.max.ru/", listOf("max.ru"), "https://web.max.ru")
     }
+
+    private val navBridge = NavBridge()
+    private val renderRecoveries = mutableMapOf<Service, MutableList<Long>>()
 
     private lateinit var content: FrameLayout
     private lateinit var appRoot: LinearLayout
@@ -97,7 +109,9 @@ class MainActivity : Activity() {
         private const val FILE_CHOOSER_REQUEST = 4101
         private const val WEB_PERMISSION_REQUEST = 4102
         private const val NOTIFICATION_PERMISSION_REQUEST = 4103
-        private const val STARTUP_MEDIA_PERMISSION_REQUEST = 4104
+        private const val RENDER_RECOVERY_WINDOW_MS = 60_000L
+        private const val RENDER_RECOVERY_LIMIT = 2
+        private const val RENDER_RECOVERY_DELAY_MS = 10_000L
     }
 
     override fun onPause() {
@@ -126,7 +140,6 @@ class MainActivity : Activity() {
         navBar.bringToFront()
         select(if (intent.getStringExtra(MessengerNotificationListener.EXTRA_SOURCE) == MessengerNotificationListener.SOURCE_MAX) Service.MAX else Service.TELEGRAM)
         installNavAutoHide()
-        requestMediaPermissionsOnLaunch()
         showFirstLaunchGuideIfNeeded()
     }
 
@@ -364,22 +377,6 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun requestMediaPermissionsOnLaunch() {
-        val missingPermissions = arrayOf(
-            android.Manifest.permission.RECORD_AUDIO,
-            android.Manifest.permission.CAMERA
-        ).filter {
-            checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
-        }
-
-        if (missingPermissions.isNotEmpty()) {
-            requestPermissions(
-                missingPermissions.toTypedArray(),
-                STARTUP_MEDIA_PERMISSION_REQUEST
-            )
-        }
-    }
-
     private fun startNotificationSetup() {
         if (MessengerNotificationListener.isAccessEnabled(this)) {
             Toast.makeText(this, "Доступ к уведомлениям уже включён", Toast.LENGTH_SHORT).show()
@@ -416,7 +413,7 @@ class MainActivity : Activity() {
         cornerRadius = radius.toFloat()
     }
 
-    private fun createServiceView(service: Service): WebView {
+    private fun createServiceView(service: Service, autoLoad: Boolean = true): WebView {
         return WebView(this).apply {
             setBackgroundColor(pageBackground)
             settings.javaScriptEnabled = true
@@ -424,7 +421,7 @@ class MainActivity : Activity() {
             settings.databaseEnabled = true
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             settings.allowFileAccess = false
-            settings.allowContentAccess = true
+            settings.allowContentAccess = false
             settings.javaScriptCanOpenWindowsAutomatically = false
             settings.setSupportMultipleWindows(false)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -452,8 +449,14 @@ class MainActivity : Activity() {
                     return super.shouldInterceptRequest(view, request)
                 }
 
+                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    recoverWebView(service, view)
+                    return true
+                }
+
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
+                    installBridgeShim(view)
                     installComposerDetection(view)
                     installChatViewDetection(view, service)
                     installComposeButtonLift(view)
@@ -487,7 +490,7 @@ class MainActivity : Activity() {
                     return true
                 }
             }
-            addJavascriptInterface(NavBridge(), "TelemaxNav")
+            installNativeBridge(this, service)
             webChromeClient = object : WebChromeClient() {
                 override fun onShowFileChooser(
                     webView: WebView,
@@ -592,7 +595,7 @@ class MainActivity : Activity() {
                     }
                 }
             }
-            loadUrl(service.url)
+            if (autoLoad) loadUrl(service.url)
         }
     }
 
@@ -763,11 +766,103 @@ class MainActivity : Activity() {
             .setDuration(180).start()
     }
 
+    private fun webViewFor(service: Service): WebView =
+        if (service == Service.TELEGRAM) telegramView else maxView
+
+    // Only the exact service origin and the main frame can send native messages.
+    private fun installNativeBridge(view: WebView, service: Service) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
+        runCatching {
+            WebViewCompat.addWebMessageListener(
+                view, "TelemaxNative", setOf(service.bridgeOrigin)
+            ) { _, message, _, isMainFrame, _ ->
+                if (!isMainFrame) return@addWebMessageListener
+                handleBridgeMessage(service, message.data)
+            }
+        }
+    }
+
+    private fun handleBridgeMessage(service: Service, raw: String?) {
+        if (raw == null || raw.length > 200) return
+        val json = runCatching { JSONObject(raw) }.getOrNull() ?: return
+        val flag = json.optBoolean("v", false)
+        when (json.optString("m")) {
+            "mediaViewerChanged" -> navBridge.mediaViewerChanged(flag, service)
+            "chatViewChanged" -> navBridge.chatViewChanged(flag, service)
+            "mainScrollChanged" -> navBridge.mainScrollChanged(flag)
+            "composerActive" -> navBridge.composerActive()
+            "composerInactive" -> navBridge.composerInactive()
+            "browsingInteraction" -> navBridge.browsingInteraction()
+        }
+    }
+
+    // Preserve the existing window.TelemaxNav API used by injected page scripts.
+    private fun installBridgeShim(view: WebView) {
+        val script = """
+            (function() {
+              var native = window.TelemaxNative;
+              if (!native || window.TelemaxNav) return;
+              function send(m, v) {
+                try { native.postMessage(JSON.stringify({m: m, v: v})); } catch (e) {}
+              }
+              window.TelemaxNav = {
+                mediaViewerChanged: function(v) { send('mediaViewerChanged', !!v); },
+                chatViewChanged: function(v) { send('chatViewChanged', !!v); },
+                mainScrollChanged: function(v) { send('mainScrollChanged', !!v); },
+                composerActive: function() { send('composerActive'); },
+                composerInactive: function() { send('composerInactive'); },
+                browsingInteraction: function() { send('browsingInteraction'); }
+              };
+            })();
+        """.trimIndent()
+        view.evaluateJavascript(script, null)
+    }
+
+    // Recreate a WebView if Chromium terminates its renderer process.
+    private fun recoverWebView(service: Service, dead: WebView) {
+        uiHandler.post {
+            if (isFinishing || isDestroyed || webViewFor(service) !== dead) return@post
+
+            val now = SystemClock.elapsedRealtime()
+            val history = renderRecoveries.getOrPut(service) { mutableListOf() }
+            history.removeAll { now - it > RENDER_RECOVERY_WINDOW_MS }
+            val throttled = history.size >= RENDER_RECOVERY_LIMIT
+            history.add(now)
+
+            val wasVisible = dead.visibility == View.VISIBLE
+            content.removeView(dead)
+            dead.destroy()
+
+            val fresh = createServiceView(service, autoLoad = !throttled)
+            fresh.visibility = if (wasVisible) View.VISIBLE else View.GONE
+            if (service == Service.TELEGRAM) telegramView = fresh else maxView = fresh
+            content.addView(fresh, webViewLayoutParams())
+            navBar.bringToFront()
+
+            if (throttled) {
+                uiHandler.postDelayed({
+                    if (!isFinishing && !isDestroyed && webViewFor(service) === fresh) {
+                        fresh.loadUrl(service.url)
+                    }
+                }, RENDER_RECOVERY_DELAY_MS)
+            }
+            if (service == active) {
+                navSuppressedByMediaViewer = false
+                navSuppressedByChat = false
+                navSuppressedByComposer = false
+                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                updateSystemNavigationBarForChat(false)
+                progress.visibility = View.GONE
+                revealNavBar()
+            }
+            Toast.makeText(this, "${service.title}: страница перезагружена", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private inner class NavBridge {
-        @JavascriptInterface
-        fun mediaViewerChanged(visible: Boolean, serviceName: String) {
+        fun mediaViewerChanged(visible: Boolean, service: Service) {
             runOnUiThread {
-                if (serviceName != active.name) return@runOnUiThread
+                if (service != active) return@runOnUiThread
                 navSuppressedByMediaViewer = visible
                 requestedOrientation = if (visible) ActivityInfo.SCREEN_ORIENTATION_SENSOR
                     else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
@@ -781,10 +876,9 @@ class MainActivity : Activity() {
             }
         }
 
-        @JavascriptInterface
-        fun chatViewChanged(visible: Boolean, serviceName: String) {
+        fun chatViewChanged(visible: Boolean, service: Service) {
             runOnUiThread {
-                if (serviceName != active.name) return@runOnUiThread
+                if (service != active) return@runOnUiThread
                 navSuppressedByChat = visible
                 updateSystemNavigationBarForChat(visible)
                 if (visible) {
@@ -802,7 +896,6 @@ class MainActivity : Activity() {
             }
         }
 
-        @JavascriptInterface
         fun mainScrollChanged(scrolling: Boolean) {
             runOnUiThread {
                 if (navSuppressedByChat || imeVisible || navSuppressedByComposer ||
@@ -820,7 +913,6 @@ class MainActivity : Activity() {
                 }
             }
         }
-        @JavascriptInterface
         fun composerActive() {
             runOnUiThread {
                 navRevealTask?.let(uiHandler::removeCallbacks)
@@ -832,7 +924,6 @@ class MainActivity : Activity() {
             }
         }
 
-        @JavascriptInterface
         fun composerInactive() {
             runOnUiThread {
                 navRevealTask?.let(uiHandler::removeCallbacks)
@@ -853,7 +944,6 @@ class MainActivity : Activity() {
             }
         }
 
-        @JavascriptInterface
         fun browsingInteraction() {
             runOnUiThread {
                 if (imeVisible || navSuppressedByMediaViewer) return@runOnUiThread
@@ -1446,6 +1536,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        uiHandler.removeCallbacksAndMessages(null)
         CookieManager.getInstance().flush()
         navHideTask?.let(uiHandler::removeCallbacks)
         navRevealTask?.let(uiHandler::removeCallbacks)

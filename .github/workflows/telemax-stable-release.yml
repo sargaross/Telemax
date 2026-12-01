@@ -37,11 +37,26 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
+      - name: Подготовка постоянной подписи APK
+        env:
+          TELEMAX_KEYSTORE_BASE64: ${{ secrets.TELEMAX_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$TELEMAX_KEYSTORE_BASE64" ]; then
+            echo "$TELEMAX_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/telemax-signing.p12"
+            echo "TELEMAX_SIGNING_STORE_FILE=$RUNNER_TEMP/telemax-signing.p12" >> "$GITHUB_ENV"
+            echo "Постоянный ключ подписи найден."
+          else
+            echo "Постоянный ключ не настроен: Release APK будет без подписи."
+          fi
       - name: Сборка последней версии APK
         working-directory: android-host
-        run: gradle :app:assembleDebug
+        env:
+          TELEMAX_SIGNING_STORE_PASSWORD: ${{ secrets.TELEMAX_SIGNING_STORE_PASSWORD }}
+          TELEMAX_SIGNING_KEY_ALIAS: ${{ secrets.TELEMAX_SIGNING_KEY_ALIAS }}
+          TELEMAX_SIGNING_KEY_PASSWORD: ${{ secrets.TELEMAX_SIGNING_KEY_PASSWORD }}
+        run: gradle :app:assembleRelease
       - name: Подготовка файла выпуска
-        run: cp android-host/app/build/outputs/apk/debug/app-debug.apk Telemax.apk
+        run: cp android-host/app/build/outputs/apk/release/app-release.apk Telemax.apk
       - name: Обновление последнего выпуска на GitHub
         uses: softprops/action-gh-release@v2
         with:
