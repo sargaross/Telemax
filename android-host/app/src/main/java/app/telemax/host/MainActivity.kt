@@ -270,15 +270,10 @@ class MainActivity : Activity() {
                 insets.systemWindowInsetBottom
             }
             systemNavigationInsetBottom = bottomInset
-            // Keep the system bar transparent, but reserve its full inset inside
-            // the app layout while a chat is open. The WebView then ends above
-            // Android's navigation buttons/gesture handle instead of drawing under them.
-            appRoot.setPadding(
-                appRoot.paddingLeft,
-                appRoot.paddingTop,
-                appRoot.paddingRight,
-                if (navSuppressedByChat) systemNavigationInsetBottom else 0
-            )
+            // Keep the WebView at the full available height. Do not add the
+            // Android navigation inset as root padding: the web messenger already
+            // accounts for its bottom safe area, and a second inset leaves a gap
+            // between its composer and Android's navigation controls.
             navBar.layoutParams = (navBar.layoutParams as FrameLayout.LayoutParams).apply {
                 bottomMargin = dp(9) + bottomInset
             }
@@ -307,20 +302,9 @@ class MainActivity : Activity() {
     }
 
     private fun updateSystemNavigationBarForChat(inChat: Boolean) {
-        // In chats, reserve the Android system navigation area so it cannot cover
-        // the message composer. On the main screen, keep the content edge-to-edge.
-        // The Android navigation bar remains transparent in every screen.
-        // Chat content is lifted by the bottom window inset below, not by painting
-        // an opaque background behind the system navigation controls.
+        // Keep Android's navigation bar transparent without shifting the
+        // entire WebView. The messenger page handles its own bottom safe area.
         window.navigationBarColor = Color.TRANSPARENT
-        if (::appRoot.isInitialized) {
-            appRoot.setPadding(
-                appRoot.paddingLeft,
-                appRoot.paddingTop,
-                appRoot.paddingRight,
-                if (inChat) systemNavigationInsetBottom else 0
-            )
-        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
         }
