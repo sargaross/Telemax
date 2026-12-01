@@ -31,6 +31,7 @@ android {
         if (hasPersistentSigning) {
             create("persistent") {
                 storeFile = file(signingStoreFile!!)
+                storeType = "PKCS12"
                 storePassword = signingStorePassword
                 keyAlias = signingKeyAlias
                 keyPassword = signingKeyPassword
