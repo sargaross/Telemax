@@ -48,8 +48,8 @@ jobs:
           TELEMAX_KEYSTORE_BASE64: ${{ secrets.TELEMAX_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$TELEMAX_KEYSTORE_BASE64" ]; then
-            echo "$TELEMAX_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/telemax-signing.jks"
-            echo "TELEMAX_SIGNING_STORE_FILE=$RUNNER_TEMP/telemax-signing.jks" >> "$GITHUB_ENV"
+            echo "$TELEMAX_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/telemax-signing.p12"
+            echo "TELEMAX_SIGNING_STORE_FILE=$RUNNER_TEMP/telemax-signing.p12" >> "$GITHUB_ENV"
             echo "Постоянный ключ подписи найден."
           else
             echo "Постоянный ключ не настроен: будет использована стандартная debug-подпись."
