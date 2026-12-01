@@ -48,6 +48,8 @@ class MainActivity : Activity() {
     }
 
     private lateinit var content: FrameLayout
+    private lateinit var appRoot: LinearLayout
+    private var systemNavigationInsetBottom = 0
     private lateinit var telegramView: WebView
     private lateinit var maxView: WebView
     private lateinit var brand: TextView
@@ -171,10 +173,11 @@ class MainActivity : Activity() {
     }
 
     private fun buildLayout() {
-        val root = LinearLayout(this).apply {
+        appRoot = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(pageBackground)
         }
+        val root = appRoot
 
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -250,6 +253,13 @@ class MainActivity : Activity() {
                 @Suppress("DEPRECATION")
                 insets.systemWindowInsetBottom
             }
+            systemNavigationInsetBottom = bottomInset
+            appRoot.setPadding(
+                appRoot.paddingLeft,
+                appRoot.paddingTop,
+                appRoot.paddingRight,
+                if (navSuppressedByChat) systemNavigationInsetBottom else 0
+            )
             navBar.layoutParams = (navBar.layoutParams as FrameLayout.LayoutParams).apply {
                 bottomMargin = dp(9) + bottomInset
             }
@@ -278,8 +288,17 @@ class MainActivity : Activity() {
     }
 
     private fun updateSystemNavigationBarForChat(inChat: Boolean) {
-        // Keep Android navigation controls available in chats; use a solid backdrop there.
+        // In chats, reserve the Android system navigation area so it cannot cover
+        // the message composer. On the main screen, keep the content edge-to-edge.
         window.navigationBarColor = if (inChat) panelColor else Color.TRANSPARENT
+        if (::appRoot.isInitialized) {
+            appRoot.setPadding(
+                appRoot.paddingLeft,
+                appRoot.paddingTop,
+                appRoot.paddingRight,
+                if (inChat) systemNavigationInsetBottom else 0
+            )
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
         }
