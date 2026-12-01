@@ -43,8 +43,24 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
+      - name: Подготовка постоянной подписи APK
+        env:
+          TELEMAX_KEYSTORE_BASE64: ${{ secrets.TELEMAX_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$TELEMAX_KEYSTORE_BASE64" ]; then
+            echo "$TELEMAX_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/telemax-signing.jks"
+            echo "TELEMAX_SIGNING_STORE_FILE=$RUNNER_TEMP/telemax-signing.jks" >> "$GITHUB_ENV"
+            echo "Постоянный ключ подписи найден."
+          else
+            echo "Постоянный ключ не настроен: будет использована стандартная debug-подпись."
+          fi
       - name: Сборка отладочного APK
         working-directory: android-host
+        env:
+          TELEMAX_SIGNING_STORE_FILE: ${{ env.TELEMAX_SIGNING_STORE_FILE }}
+          TELEMAX_SIGNING_STORE_PASSWORD: ${{ secrets.TELEMAX_SIGNING_STORE_PASSWORD }}
+          TELEMAX_SIGNING_KEY_ALIAS: ${{ secrets.TELEMAX_SIGNING_KEY_ALIAS }}
+          TELEMAX_SIGNING_KEY_PASSWORD: ${{ secrets.TELEMAX_SIGNING_KEY_PASSWORD }}
         run: gradle :app:assembleDebug
       - name: Загрузка отладочного APK
         uses: actions/upload-artifact@v4
