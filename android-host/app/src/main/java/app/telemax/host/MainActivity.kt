@@ -302,12 +302,14 @@ class MainActivity : Activity() {
     }
 
     private fun updateSystemNavigationBarForChat(inChat: Boolean) {
-        // Keep Android's navigation bar transparent without shifting the
-        // entire WebView. The messenger page handles its own bottom safe area.
+        // In chats, stop drawing behind Android's navigation area. This lets
+        // Android lay out the WebView above the system controls without adding
+        // a second CSS/WebView safe-area inset. The bar itself stays transparent.
         window.navigationBarColor = Color.TRANSPARENT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
         }
+        hideStatusBar()
     }
 
     private fun hideStatusBar() {
@@ -315,8 +317,9 @@ class MainActivity : Activity() {
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = (
             View.SYSTEM_UI_FLAG_FULLSCREEN or
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                (if (navSuppressedByChat) 0 else
+                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                        View.SYSTEM_UI_FLAG_LAYOUT_STABLE) or
                 if (!darkTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                     View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
             )
