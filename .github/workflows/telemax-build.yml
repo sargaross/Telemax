@@ -46,13 +46,14 @@ jobs:
       - name: Подготовка постоянной подписи APK
         env:
           TELEMAX_KEYSTORE_BASE64: ${{ secrets.TELEMAX_KEYSTORE_BASE64 }}
+          TELEMAX_SIGNING_STORE_PASSWORD: ${{ secrets.TELEMAX_SIGNING_STORE_PASSWORD }}
         run: |
           if [ -n "$TELEMAX_KEYSTORE_BASE64" ]; then
             echo "$TELEMAX_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/telemax-signing.p12"
             echo "TELEMAX_SIGNING_STORE_FILE=$RUNNER_TEMP/telemax-signing.p12" >> "$GITHUB_ENV"
             echo "Постоянный ключ подписи найден."
-            echo "Проверка имени ключа в хранилище:"
-            keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/telemax-signing.p12" -storepass "${{ secrets.TELEMAX_SIGNING_STORE_PASSWORD }}" | grep "Alias name:"
+            echo "Содержимое хранилища (имена alias и сертификаты):"
+            keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/telemax-signing.p12" -storepass:env TELEMAX_SIGNING_STORE_PASSWORD
           else
             echo "Постоянный ключ не настроен: будет использована стандартная debug-подпись."
           fi
