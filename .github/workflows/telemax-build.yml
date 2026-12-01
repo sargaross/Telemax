@@ -3,13 +3,13 @@ name: Сборка Telemax для Android
 on:
   push:
     branches:
-      - master
+      - classic
     paths:
       - "android-host/**"
       - ".github/workflows/telemax-build.yml"
   pull_request:
     branches:
-      - master
+      - classic
     paths:
       - "android-host/**"
       - ".github/workflows/telemax-build.yml"
