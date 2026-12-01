@@ -98,6 +98,23 @@ class MainActivity : Activity() {
         private const val STARTUP_MEDIA_PERMISSION_REQUEST = 4104
     }
 
+    override fun onPause() {
+        // Persist WebView cookies before the app is backgrounded or replaced by an update.
+        CookieManager.getInstance().flush()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        // flush() is safe to call more than once and helps avoid losing the latest login state.
+        CookieManager.getInstance().flush()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        CookieManager.getInstance().flush()
+        super.onDestroy()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
