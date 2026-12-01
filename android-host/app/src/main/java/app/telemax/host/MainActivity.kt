@@ -624,18 +624,14 @@ class MainActivity : Activity() {
 
     private fun select(service: Service, animate: Boolean = false) {
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        navSuppressedByMediaViewer = false
-        navSuppressedByChat = false
-        navSuppressedByComposer = false
-        if (::telegramView.isInitialized) {
-            telegramView.evaluateJavascript("window.__telemaxResetComposer && window.__telemaxResetComposer()", null)
-        }
-        if (::maxView.isInitialized) {
-            maxView.evaluateJavascript("window.__telemaxResetComposer && window.__telemaxResetComposer()", null)
-        }
+        // Keep the dock hidden until the destination WebView reports whether it is
+        // already inside a chat. Each service retains its own SPA screen state.
         navRevealTask?.let(uiHandler::removeCallbacks)
         navRevealTask = null
-        if (::navBar.isInitialized) revealNavBar()
+        navSuppressedByChat = true
+        navSuppressedByComposer = false
+        navSuppressedByMediaViewer = false
+        if (::navBar.isInitialized) hideNavBar()
         if (active == service && telegramView.visibility == View.VISIBLE && maxView.visibility == View.GONE ||
             active == service && maxView.visibility == View.VISIBLE && telegramView.visibility == View.GONE
         ) {
@@ -662,6 +658,10 @@ class MainActivity : Activity() {
             target.animate().alpha(1f).translationY(0f).setDuration(230).start()
         } else {
             target.translationY = 0f
+        }
+        // Re-check the retained SPA state immediately after switching tabs.
+        target.post {
+            target.evaluateJavascript("window.__telemaxCheckChatView && window.__telemaxCheckChatView()", null)
         }
         val currentProgress = currentWebView().progress
         progress.progress = currentProgress
@@ -996,6 +996,7 @@ class MainActivity : Activity() {
                   if (bridge) bridge.chatViewChanged(state, '__SERVICE_NAME__');
                 }
               }
+              window.__telemaxCheckChatView = check;
               window.addEventListener('hashchange', check, true);
               window.addEventListener('popstate', check, true);
               window.addEventListener('resize', check, true);
@@ -1403,6 +1404,21 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Android API")
     override fun onBackPressed() {
+        // Android back should dismiss the keyboard before navigating the web page.
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+        val root = window.decorView
+        val imeActuallyVisible = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            root.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
+        } else {
+            imeVisible
+        }
+        if (imeVisible || imeActuallyVisible) {
+            currentWebView().evaluateJavascript(
+                "(function(){var e=document.activeElement;if(e&&e.blur)e.blur();})()", null
+            )
+            imm.hideSoftInputFromWindow(root.windowToken, 0)
+            return
+        }
         val current = currentWebView()
         if (current.canGoBack()) current.goBack() else super.onBackPressed()
     }
