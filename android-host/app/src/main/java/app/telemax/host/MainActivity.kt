@@ -356,7 +356,8 @@ class MainActivity : Activity() {
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = (
             View.SYSTEM_UI_FLAG_FULLSCREEN or
-                (if (!navSuppressedByChat) View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION else 0) or
+                (if (!navSuppressedByChat && !navSuppressedByRecording)
+                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION else 0) or
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
                 (if (!darkTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                     View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
@@ -778,20 +779,59 @@ class MainActivity : Activity() {
 
     private fun updateBrandForService(service: Service) {
         val telegram = service == Service.TELEGRAM
-        val end = if (telegram) Color.rgb(35, 143, 211) else Color.rgb(15, 151, 119)
+        val accentA = if (telegram) Color.rgb(34, 164, 235) else Color.rgb(20, 190, 145)
+        val accentB = if (telegram) Color.rgb(35, 112, 218) else Color.rgb(0, 139, 112)
+        val headerStart = if (darkTheme) {
+            if (telegram) Color.rgb(9, 35, 61) else Color.rgb(8, 43, 38)
+        } else {
+            if (telegram) Color.rgb(224, 243, 255) else Color.rgb(220, 249, 239)
+        }
+        val headerEnd = if (darkTheme) {
+            if (telegram) Color.rgb(18, 27, 55) else Color.rgb(12, 35, 39)
+        } else {
+            if (telegram) Color.rgb(235, 235, 255) else Color.rgb(232, 250, 244)
+        }
         header.background = GradientDrawable(
             GradientDrawable.Orientation.LEFT_RIGHT,
-            intArrayOf(
-                if (darkTheme) Color.rgb(15, 29, 45) else Color.rgb(239, 248, 255),
-                if (darkTheme) Color.rgb(13, 39, 43) else Color.rgb(237, 250, 246)
-            )
+            intArrayOf(headerStart, headerEnd)
         )
         brand.text = if (telegram) "✈  Telemax" else "✦  Telemax"
-        brand.setTextColor(if (darkTheme) Color.WHITE else end)
-        brand.textSize = 19f
-        brand.letterSpacing = -0.025f
+        brand.setTextColor(if (darkTheme) Color.WHITE else accentB)
+        brand.textSize = 20f
+        brand.letterSpacing = -0.035f
         brand.typeface = Typeface.create("sans-serif-rounded", Typeface.BOLD)
+        brand.background = GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            if (darkTheme) {
+                intArrayOf(
+                    blendColors(accentA, Color.BLACK, 0.60f),
+                    blendColors(accentB, Color.BLACK, 0.52f)
+                )
+            } else {
+                intArrayOf(
+                    blendColors(accentA, Color.WHITE, 0.80f),
+                    blendColors(accentB, Color.WHITE, 0.82f)
+                )
+            }
+        ).apply {
+            cornerRadius = dp(16).toFloat()
+            setStroke(dp(1), if (darkTheme) {
+                Color.argb(150, Color.red(accentA), Color.green(accentA), Color.blue(accentA))
+            } else {
+                Color.argb(135, Color.red(accentB), Color.green(accentB), Color.blue(accentB))
+            })
+        }
+        brand.elevation = dp(3).toFloat()
         header.setPadding(dp(18), dp(13), dp(18), dp(13))
+    }
+
+    private fun blendColors(foreground: Int, background: Int, ratio: Float): Int {
+        val inverse = 1f - ratio
+        return Color.rgb(
+            (Color.red(foreground) * inverse + Color.red(background) * ratio).toInt(),
+            (Color.green(foreground) * inverse + Color.green(background) * ratio).toInt(),
+            (Color.blue(foreground) * inverse + Color.blue(background) * ratio).toInt()
+        )
     }
 
     private fun createNavTab(service: Service): LinearLayout {
@@ -1045,10 +1085,10 @@ class MainActivity : Activity() {
                     navHideTask?.let(uiHandler::removeCallbacks)
                     navHideTask = null
                     hideNavBar(immediate = true)
-                    hideStatusBar()
+                    updateSystemNavigationBarForChat(true)
                 } else if (navSuppressedByRecording) {
                     navSuppressedByRecording = false
-                    hideStatusBar()
+                    updateSystemNavigationBarForChat(navSuppressedByChat)
                     if (!navSuppressedByChat && !imeVisible && !navSuppressedByMediaViewer) {
                         navSuppressedByComposer = false
                         revealNavBar()
