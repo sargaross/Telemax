@@ -71,7 +71,6 @@ class MainActivity : Activity() {
     private lateinit var telegramTab: LinearLayout
     private lateinit var maxTab: LinearLayout
     private lateinit var navBar: LinearLayout
-    private lateinit var topGradient: View
     private lateinit var progress: ProgressBar
     private var active = Service.TELEGRAM
     private var maxLoadStarted = false
@@ -151,7 +150,6 @@ class MainActivity : Activity() {
         maxView = createServiceView(Service.MAX, autoLoad = false)
         content.addView(telegramView, webViewLayoutParams())
         content.addView(maxView, webViewLayoutParams())
-        topGradient.bringToFront()
         navBar.bringToFront()
         select(if (intent.getStringExtra(MessengerNotificationListener.EXTRA_SOURCE) == MessengerNotificationListener.SOURCE_MAX) Service.MAX else Service.TELEGRAM)
         installNavAutoHide()
@@ -255,21 +253,6 @@ class MainActivity : Activity() {
         content = FrameLayout(this).apply {
             setBackgroundColor(pageBackground)
         }
-        topGradient = View(this).apply {
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(
-                    Color.argb(178, 0, 0, 0),
-                    Color.argb(112, 0, 0, 0),
-                    Color.argb(38, 0, 0, 0),
-                    Color.TRANSPARENT
-                )
-            )
-            elevation = dp(6).toFloat()
-            isClickable = false
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
-
         root.addView(progress, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(2)
         ))
@@ -298,9 +281,6 @@ class MainActivity : Activity() {
             setMargins(dp(18), dp(5), dp(18), dp(9))
         }
         content.addView(navBar, navParams)
-        content.addView(topGradient, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(58), Gravity.TOP
-        ))
         setContentView(root)
         root.setOnApplyWindowInsetsListener { _, insets ->
             val topInset = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -322,9 +302,6 @@ class MainActivity : Activity() {
                 insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
             } else {
                 0
-            }
-            topGradient.layoutParams = (topGradient.layoutParams as FrameLayout.LayoutParams).apply {
-                height = systemTopInset + dp(18)
             }
             applyWebViewInsets()
             navBar.layoutParams = (navBar.layoutParams as FrameLayout.LayoutParams).apply {
@@ -355,7 +332,7 @@ class MainActivity : Activity() {
     }
 
     private fun applyWebViewInsets() {
-        val top = systemTopInset + dp(28)
+        val top = systemTopInset
         val bottom = imeBottomInset
         fun update(view: WebView) {
             val params = view.layoutParams as? FrameLayout.LayoutParams ?: return
@@ -985,8 +962,7 @@ class MainActivity : Activity() {
             fresh.visibility = if (wasVisible) View.VISIBLE else View.GONE
             if (service == Service.TELEGRAM) telegramView = fresh else maxView = fresh
             content.addView(fresh, webViewLayoutParams())
-            topGradient.bringToFront()
-            navBar.bringToFront()
+                navBar.bringToFront()
 
             if (throttled) {
                 uiHandler.postDelayed({
@@ -1338,7 +1314,7 @@ class MainActivity : Activity() {
               function lift() {
                 button = findButton();
                 if (!button) return;
-                button.style.setProperty('translate', '0 -114px', 'important');
+                button.style.setProperty('translate', '0 -94px', 'important');
                 button.style.setProperty('transition', 'opacity 180ms ease, visibility 180ms ease, translate 180ms ease', 'important');
                 applyScrollState();
               }
@@ -1472,7 +1448,7 @@ class MainActivity : Activity() {
                 menuRoot = document.createElement('div');
                 menuRoot.id = 'telemax-max-nav-menu';
                 menuRoot.style.cssText =
-                  'position:fixed;right:18px;bottom:126px;z-index:2147483647;' +
+                  'position:fixed;right:18px;bottom:106px;z-index:2147483647;' +
                   'display:flex;flex-direction:column;align-items:flex-end;' +
                   'font-family:Arial,sans-serif;pointer-events:none;';
                 var panel = document.createElement('div');
