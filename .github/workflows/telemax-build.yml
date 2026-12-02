@@ -43,26 +43,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
-      - name: Подготовка постоянной подписи APK
-        env:
-          TELEMAX_KEYSTORE_BASE64: ${{ secrets.TELEMAX_KEYSTORE_BASE64 }}
-          TELEMAX_SIGNING_STORE_PASSWORD: ${{ secrets.TELEMAX_SIGNING_STORE_PASSWORD }}
-        run: |
-          if [ -n "$TELEMAX_KEYSTORE_BASE64" ]; then
-            echo "$TELEMAX_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/telemax-signing.p12"
-            echo "TELEMAX_SIGNING_STORE_FILE=$RUNNER_TEMP/telemax-signing.p12" >> "$GITHUB_ENV"
-            echo "Постоянный ключ подписи найден."
-            echo "Содержимое хранилища (имена alias и сертификаты):"
-            keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/telemax-signing.p12" -storepass:env TELEMAX_SIGNING_STORE_PASSWORD
-          else
-            echo "Постоянный ключ не настроен: будет использована стандартная debug-подпись."
-          fi
       - name: Сборка отладочного APK
         working-directory: android-host
-        env:
-          TELEMAX_SIGNING_STORE_PASSWORD: ${{ secrets.TELEMAX_SIGNING_STORE_PASSWORD }}
-          TELEMAX_SIGNING_KEY_ALIAS: ${{ secrets.TELEMAX_SIGNING_KEY_ALIAS }}
-          TELEMAX_SIGNING_KEY_PASSWORD: ${{ secrets.TELEMAX_SIGNING_KEY_PASSWORD }}
         run: gradle :app:assembleDebug
       - name: Загрузка отладочного APK
         uses: actions/upload-artifact@v4
@@ -71,6 +53,21 @@ jobs:
           path: android-host/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Подготовка постоянной Release-подписи
+        env:
+          TELEMAX_KEYSTORE_BASE64: ${{ secrets.TELEMAX_KEYSTORE_BASE64 }}
+          TELEMAX_SIGNING_STORE_PASSWORD: ${{ secrets.TELEMAX_SIGNING_STORE_PASSWORD }}
+          TELEMAX_SIGNING_KEY_ALIAS: ${{ secrets.TELEMAX_SIGNING_KEY_ALIAS }}
+          TELEMAX_SIGNING_KEY_PASSWORD: ${{ secrets.TELEMAX_SIGNING_KEY_PASSWORD }}
+        run: |
+          : "${TELEMAX_KEYSTORE_BASE64:?Не задан TELEMAX_KEYSTORE_BASE64}"
+          : "${TELEMAX_SIGNING_STORE_PASSWORD:?Не задан TELEMAX_SIGNING_STORE_PASSWORD}"
+          : "${TELEMAX_SIGNING_KEY_ALIAS:?Не задан TELEMAX_SIGNING_KEY_ALIAS}"
+          : "${TELEMAX_SIGNING_KEY_PASSWORD:?Не задан TELEMAX_SIGNING_KEY_PASSWORD}"
+          echo "$TELEMAX_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/telemax-signing.p12"
+          keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/telemax-signing.p12" \
+            -storepass:env TELEMAX_SIGNING_STORE_PASSWORD -alias "$TELEMAX_SIGNING_KEY_ALIAS"
+          echo "TELEMAX_SIGNING_STORE_FILE=$RUNNER_TEMP/telemax-signing.p12" >> "$GITHUB_ENV"
       - name: Сборка Release APK
         working-directory: android-host
         env:

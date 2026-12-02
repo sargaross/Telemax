@@ -49,6 +49,13 @@ class MessengerNotificationListener : NotificationListenerService() {
         if ((original.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
         if (original.flags and Notification.FLAG_ONGOING_EVENT != 0) return
 
+        // Never mirror a notification explicitly marked as secret.
+        if (original.visibility == Notification.VISIBILITY_SECRET) {
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.cancel(sbn.key, MIRROR_NOTIFICATION_ID)
+            return
+        }
+
         val extras = original.extras ?: return
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)
             ?.toString()?.trim().orEmpty()

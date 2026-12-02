@@ -41,9 +41,9 @@ android {
 
     buildTypes {
         getByName("debug") {
-            if (hasPersistentSigning) {
-                signingConfig = signingConfigs.getByName("persistent")
-            }
+            // Debug is intentionally a separate install from the stable Release app.
+            applicationIdSuffix = ".debug"
+            // Use Android's standard debug signing key for local and CI debug builds.
         }
 
         getByName("release") {
@@ -67,6 +67,21 @@ android {
 
     kotlinOptions {
         jvmTarget = "17"
+    }
+}
+
+// Never produce an unsigned or debug-signed Release APK by accident.
+tasks.configureEach {
+    if (name.startsWith("package", ignoreCase = true) &&
+        name.contains("Release", ignoreCase = true)
+    ) {
+        doFirst {
+            if (!hasPersistentSigning) {
+                throw GradleException(
+                    "Release signing is not configured. Provide the Telemax persistent keystore and all signing credentials."
+                )
+            }
+        }
     }
 }
 
