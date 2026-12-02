@@ -448,6 +448,25 @@ class MainActivity : Activity() {
                     return super.shouldInterceptRequest(view, request)
                 }
 
+                override fun onReceivedError(
+                    view: WebView,
+                    request: WebResourceRequest,
+                    error: WebResourceError
+                ) {
+                    super.onReceivedError(view, request, error)
+                    if (request.isForMainFrame && service == Service.MAX) {
+                        runOnUiThread {
+                            if (active == service && view.visibility == View.VISIBLE) {
+                                Toast.makeText(
+                                    this@MainActivity,
+                                    "MAX: ошибка загрузки (" + error.errorCode + "). Проверьте интернет и повторите попытку.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                    }
+                }
+
                 override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                     recoverWebView(service, view)
                     return true
@@ -470,9 +489,15 @@ class MainActivity : Activity() {
                     val uri = request.url
                     val scheme = uri.scheme?.lowercase()
                     val host = uri.host?.lowercase().orEmpty()
-                    if (scheme == "https" && service.allowedHosts.any {
-                            host == it || host.endsWith(".$it")
-                        }) {
+                    // MAX may complete page loading and authentication through
+                    // trusted HTTPS origins outside max.ru. Keep HTTPS navigation
+                    // inside its WebView; the native bridge remains restricted to
+                    // the exact MAX origin in installNativeBridge().
+                    if (scheme == "https" && (
+                            service == Service.MAX || service.allowedHosts.any {
+                                host == it || host.endsWith(".$it")
+                            }
+                        )) {
                         return false
                     }
                     if (scheme == "tel") {
