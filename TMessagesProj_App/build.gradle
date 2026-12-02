@@ -46,6 +46,13 @@ android {
         localeFilters += ["zz"]
     }
 
+    def telemaxStoreFile = System.getenv("TELEMAX_MODERN_SIGNING_STORE_FILE")
+    def telemaxStorePassword = System.getenv("TELEMAX_MODERN_SIGNING_STORE_PASSWORD")
+    def telemaxKeyAlias = System.getenv("TELEMAX_MODERN_SIGNING_KEY_ALIAS")
+    def telemaxKeyPassword = System.getenv("TELEMAX_MODERN_SIGNING_KEY_PASSWORD")
+    def hasTelemaxSigning = [telemaxStoreFile, telemaxStorePassword, telemaxKeyAlias, telemaxKeyPassword]
+        .every { it != null && !it.trim().isEmpty() }
+
     signingConfigs {
         debug {
             storeFile file("../TMessagesProj/config/release.keystore")
@@ -60,6 +67,15 @@ android {
             keyAlias RELEASE_KEY_ALIAS
             keyPassword RELEASE_KEY_PASSWORD
         }
+
+        if (hasTelemaxSigning) {
+            telemax {
+                storeFile file(telemaxStoreFile)
+                storePassword telemaxStorePassword
+                keyAlias telemaxKeyAlias
+                keyPassword telemaxKeyPassword
+            }
+        }
     }
 
     packagingOptions {
@@ -72,8 +88,7 @@ android {
         debug {
             debuggable true
             jniDebuggable true
-            signingConfig signingConfigs.debug
-            applicationIdSuffix ".beta"
+            signingConfig hasTelemaxSigning ? signingConfigs.telemax : signingConfigs.debug
             minifyEnabled false
             shrinkResources false
             multiDexEnabled true
@@ -96,7 +111,7 @@ android {
         release {
             debuggable false
             jniDebuggable false
-            signingConfig signingConfigs.release
+            signingConfig hasTelemaxSigning ? signingConfigs.telemax : signingConfigs.release
             minifyEnabled true
             shrinkResources true
             multiDexEnabled true
