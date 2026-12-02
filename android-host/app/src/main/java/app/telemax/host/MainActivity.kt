@@ -421,6 +421,12 @@ class MainActivity : Activity() {
     private fun createServiceView(service: Service, autoLoad: Boolean = true): WebView {
         return WebView(this).apply {
             setBackgroundColor(pageBackground)
+            // Keep the renderer important while this WebView is temporarily hidden.
+            // Otherwise Android may waive its renderer priority after switching tabs,
+            // which can leave the retained MAX/Telegram surface black after memory pressure.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_BOUND, false)
+            }
             // MAX Web login may rely on cross-site cookies during device linking/auth.
             // Android WebView blocks third-party cookies by default on modern targets.
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, service == Service.MAX)
@@ -480,6 +486,10 @@ class MainActivity : Activity() {
                 }
 
                 override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    android.util.Log.e(
+                        "TelemaxWebView",
+                        "${service.title} renderer terminated; didCrash=${detail.didCrash()}"
+                    )
                     recoverWebView(service, view)
                     return true
                 }
