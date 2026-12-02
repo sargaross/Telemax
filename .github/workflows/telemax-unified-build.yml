@@ -42,6 +42,7 @@ jobs:
         with:
           gradle-version: "8.13"
       - name: Подготовка постоянной подписи Modern
+        id: signing-check
         env:
           TELEMAX_MODERN_KEYSTORE_BASE64: ${{ secrets.TELEMAX_MODERN_KEYSTORE_BASE64 }}
           TELEMAX_MODERN_SIGNING_STORE_PASSWORD: ${{ secrets.TELEMAX_MODERN_SIGNING_STORE_PASSWORD }}
@@ -50,9 +51,11 @@ jobs:
             echo "$TELEMAX_MODERN_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/telemax-modern-signing.p12"
             echo "TELEMAX_MODERN_SIGNING_STORE_FILE=$RUNNER_TEMP/telemax-modern-signing.p12" >> "$GITHUB_ENV"
             echo "Постоянный ключ подписи Modern найден."
+            echo "configured=true" >> "$GITHUB_OUTPUT"
             keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/telemax-modern-signing.p12" -storepass:env TELEMAX_MODERN_SIGNING_STORE_PASSWORD
           else
             echo "Ключ подписи Modern ещё не настроен: debug APK будет собран со стандартной debug-подписью."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Сборка отладочного APK Modern
         working-directory: android-unified
@@ -62,7 +65,7 @@ jobs:
           TELEMAX_MODERN_SIGNING_KEY_PASSWORD: ${{ secrets.TELEMAX_MODERN_SIGNING_KEY_PASSWORD }}
         run: gradle :app:assembleDebug
       - name: Сборка Release APK Modern
-        if: ${{ secrets.TELEMAX_MODERN_KEYSTORE_BASE64 != '' }}
+        if: steps.signing-check.outputs.configured == 'true'
         working-directory: android-unified
         env:
           TELEMAX_MODERN_SIGNING_STORE_PASSWORD: ${{ secrets.TELEMAX_MODERN_SIGNING_STORE_PASSWORD }}
