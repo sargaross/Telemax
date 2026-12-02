@@ -71,6 +71,7 @@ class MainActivity : Activity() {
     private lateinit var telegramTab: LinearLayout
     private lateinit var maxTab: LinearLayout
     private lateinit var navBar: LinearLayout
+    private lateinit var dockHandle: TextView
     private lateinit var progress: ProgressBar
     private var active = Service.TELEGRAM
     private var maxLoadStarted = false
@@ -248,9 +249,6 @@ class MainActivity : Activity() {
             setBackgroundColor(pageBackground)
         }
 
-        root.addView(header, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ))
         root.addView(progress, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(2)
         ))
@@ -279,6 +277,27 @@ class MainActivity : Activity() {
             setMargins(dp(18), dp(5), dp(18), dp(9))
         }
         content.addView(navBar, navParams)
+        dockHandle = TextView(this).apply {
+            text = "‹"
+            textSize = 25f
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            setTextColor(primaryText)
+            background = GradientDrawable().apply {
+                setColor(if (darkTheme) Color.rgb(38, 48, 62) else Color.rgb(255, 255, 255))
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), if (darkTheme) Color.argb(90, 180, 200, 225) else Color.argb(100, 80, 100, 125))
+            }
+            elevation = dp(8).toFloat()
+            contentDescription = "Открыть панель Telemax"
+            visibility = View.GONE
+            setOnClickListener { revealNavBar() }
+        }
+        val handleParams = FrameLayout.LayoutParams(dp(34), dp(42), Gravity.END or Gravity.BOTTOM).apply {
+            rightMargin = dp(5)
+            bottomMargin = dp(12) + systemNavigationInsetBottom
+        }
+        content.addView(dockHandle, handleParams)
         setContentView(root)
         root.setOnApplyWindowInsetsListener { _, insets ->
             val bottomInset = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -320,10 +339,11 @@ class MainActivity : Activity() {
     }
 
     private fun applyChatBottomInset() {
-        // Keep the WebView viewport flush with the bottom edge. Padding the
-        // whole content frame lifts Telegram's composer and leaves a blank strip.
+        // Reserve Android's gesture/navigation area inside the WebView viewport.
+        // This keeps Telegram's message composer above the system navigation bar.
         if (!::content.isInitialized) return
-        if (content.paddingBottom != 0) content.setPadding(0, 0, 0, 0)
+        val safeBottom = systemNavigationInsetBottom.coerceAtLeast(0)
+        if (content.paddingBottom != safeBottom) content.setPadding(0, 0, 0, safeBottom)
     }
 
     private fun updateSystemNavigationBarForChat(inChat: Boolean) {
@@ -333,7 +353,12 @@ class MainActivity : Activity() {
         applyStableSystemBars()
         if (::navBar.isInitialized) {
             navBar.layoutParams = (navBar.layoutParams as FrameLayout.LayoutParams).apply {
-                bottomMargin = dp(9) + systemNavigationInsetBottom
+                bottomMargin = dp(9)
+            }
+        }
+        if (::dockHandle.isInitialized) {
+            dockHandle.layoutParams = (dockHandle.layoutParams as FrameLayout.LayoutParams).apply {
+                bottomMargin = dp(12)
             }
         }
     }
@@ -346,7 +371,6 @@ class MainActivity : Activity() {
         }
         val flags = View.SYSTEM_UI_FLAG_FULLSCREEN or
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
             (if (!darkTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                 View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
         if (window.decorView.systemUiVisibility != flags) {
@@ -1644,9 +1668,8 @@ class MainActivity : Activity() {
         // own bottom chat/navigation controls remain reachable. No WebView resizing.
         val touchListener = View.OnTouchListener { view, event ->
             if (event.action == MotionEvent.ACTION_DOWN &&
-                event.y >= view.height - dp(104) &&
-                !navSuppressedByChat && !navSuppressedByRecording &&
-                !navSuppressedByMediaViewer && !imeVisible
+                event.y >= view.height - dp(112) &&
+                !navSuppressedByRecording && !navSuppressedByMediaViewer && !imeVisible
             ) {
                 hideNavBar()
             }
@@ -1671,6 +1694,7 @@ class MainActivity : Activity() {
         if (!navHidden) {
             navBar.alpha = 1f
             navBar.translationY = 0f
+            updateDockHandle()
             currentWebView().evaluateJavascript("window.__telemaxSetDockVisible && window.__telemaxSetDockVisible(true)", null)
             return
         }
@@ -1683,6 +1707,23 @@ class MainActivity : Activity() {
         navBar.translationY = dp(18).toFloat()
         navBar.animate().cancel()
         navBar.animate().alpha(1f).translationY(0f).setDuration(180).withLayer().start()
+        updateDockHandle()
+    }
+
+    private fun updateDockHandle() {
+        if (!::dockHandle.isInitialized) return
+        val shouldShow = navHidden && !imeVisible &&
+            !navSuppressedByRecording && !navSuppressedByMediaViewer
+        dockHandle.animate().cancel()
+        if (shouldShow) {
+            dockHandle.visibility = View.VISIBLE
+            dockHandle.alpha = 0f
+            dockHandle.translationX = dp(8).toFloat()
+            dockHandle.animate().alpha(1f).translationX(0f).setDuration(180).withLayer().start()
+        } else {
+            dockHandle.alpha = 0f
+            dockHandle.visibility = View.GONE
+        }
     }
 
     private fun hideNavBar(preserveWebViewInset: Boolean = false, immediate: Boolean = false) {
@@ -1694,6 +1735,7 @@ class MainActivity : Activity() {
             navBar.alpha = 0f
             navBar.translationY = 0f
             navBar.visibility = View.GONE
+            updateDockHandle()
             if (!preserveWebViewInset) updateWebViewBottomInset(0)
             return
         }
@@ -1702,6 +1744,7 @@ class MainActivity : Activity() {
             .withEndAction {
                 if (navHidden) {
                     navBar.visibility = View.GONE
+                    updateDockHandle()
                     if (!preserveWebViewInset) updateWebViewBottomInset(0)
                 }
             }.start()
