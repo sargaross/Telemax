@@ -201,12 +201,8 @@ class MainActivity : Activity() {
 
         header = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(12), dp(18), dp(12))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                if (darkTheme) intArrayOf(Color.rgb(15, 27, 45), Color.rgb(24, 35, 62))
-                else intArrayOf(Color.rgb(255, 255, 255), Color.rgb(239, 247, 255))
-            )
+            setPadding(dp(18), dp(10), dp(18), dp(10))
+            setBackgroundColor(if (darkTheme) Color.rgb(18, 22, 29) else Color.rgb(248, 249, 251))
         }
 
         val topLine = LinearLayout(this).apply {
@@ -220,8 +216,8 @@ class MainActivity : Activity() {
             includeFontPadding = false
             setTextColor(Color.WHITE)
             setPadding(dp(11), dp(7), dp(11), dp(7))
-            background = roundedDrawable(Color.rgb(40, 150, 220), dp(14))
-            elevation = dp(2).toFloat()
+            background = roundedDrawable(Color.rgb(42, 145, 218), dp(14))
+            elevation = dp(1).toFloat()
         }
         brand = TextView(this).apply {
             text = "Telegram"
@@ -331,21 +327,10 @@ class MainActivity : Activity() {
     }
 
     private fun updateSystemNavigationBarForChat(inChat: Boolean) {
-        // Keep Android's system-bar appearance and layout flags stable across SPA
-        // chat transitions. Toggling edge-to-edge here caused a visible relayout/jump.
+        // System navigation geometry and flags stay identical in lists and chats.
+        // Only the content state changes; this avoids Android's navigation-bar relayout flicker.
         applyChatBottomInset()
-        window.navigationBarColor = if (darkTheme) Color.rgb(18, 25, 36) else Color.rgb(245, 247, 250)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.isNavigationBarContrastEnforced = false
-        }
-        @Suppress("DEPRECATION")
-        window.decorView.systemUiVisibility = (
-            View.SYSTEM_UI_FLAG_FULLSCREEN or
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                (if (!darkTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                    View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
-        )
+        applyStableSystemBars()
         if (::navBar.isInitialized) {
             navBar.layoutParams = (navBar.layoutParams as FrameLayout.LayoutParams).apply {
                 bottomMargin = dp(9) + systemNavigationInsetBottom
@@ -353,17 +338,25 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun hideStatusBar() {
-        // Keep Android's system navigation bar visible, but draw the app behind it.
-        @Suppress("DEPRECATION")
+    @Suppress("DEPRECATION")
+    private fun applyStableSystemBars() {
         window.navigationBarColor = if (darkTheme) Color.rgb(18, 25, 36) else Color.rgb(245, 247, 250)
-        window.decorView.systemUiVisibility = (
-            View.SYSTEM_UI_FLAG_FULLSCREEN or
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                (if (!darkTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                    View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
-            )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+        val flags = View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+            (if (!darkTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
+        if (window.decorView.systemUiVisibility != flags) {
+            window.decorView.systemUiVisibility = flags
+        }
+    }
+
+    private fun hideStatusBar() {
+        // Reapply exactly the same flags on focus changes; never toggle nav-bar layout modes.
+        applyStableSystemBars()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -781,31 +774,23 @@ class MainActivity : Activity() {
 
     private fun updateBrandForService(service: Service) {
         val telegram = service == Service.TELEGRAM
-        val accent = if (telegram) Color.rgb(42, 145, 218) else Color.rgb(45, 164, 125)
-        // Neutral, theme-aware header; only the service mark carries its identity color.
-        header.setBackgroundColor(if (darkTheme) Color.rgb(17, 24, 35) else Color.rgb(250, 251, 253))
+        val accent = if (telegram) Color.rgb(42, 145, 218) else Color.rgb(24, 164, 139)
+        // Quiet neutral surface; messenger identity is carried by its own mark.
+        header.setBackgroundColor(if (darkTheme) Color.rgb(20, 23, 29) else Color.rgb(249, 250, 252))
         brand.text = if (telegram) "Telegram" else "MAX"
         brand.setTextColor(primaryText)
-        brand.textSize = 20f
-        brand.letterSpacing = -0.025f
+        brand.textSize = 19f
+        brand.letterSpacing = -0.02f
         brand.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        // Telegram's paper-plane mark and a distinct geometric MAX monogram.
         brandIcon.text = if (telegram) "➤" else "M"
-        brandIcon.textSize = if (telegram) 25f else 21f
+        brandIcon.textSize = if (telegram) 25f else 22f
+        brandIcon.rotation = if (telegram) -35f else 0f
         brandIcon.setTextColor(Color.WHITE)
-        brandIcon.background = GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            if (telegram) {
-                intArrayOf(Color.rgb(67, 174, 237), Color.rgb(31, 119, 198))
-            } else {
-                intArrayOf(Color.rgb(70, 190, 151), Color.rgb(25, 133, 104))
-            }
-        ).apply {
-            cornerRadius = dp(14).toFloat()
-            setStroke(dp(1), Color.argb(75, 255, 255, 255))
-        }
+        brandIcon.background = roundedDrawable(accent, dp(13))
         brandIcon.contentDescription = if (telegram) "Значок Telegram" else "Значок MAX"
-        brandIcon.elevation = dp(2).toFloat()
-        header.setPadding(dp(18), dp(12), dp(18), dp(12))
+        brandIcon.elevation = dp(1).toFloat()
+        header.setPadding(dp(18), dp(10), dp(18), dp(10))
     }
 
     private fun createNavTab(service: Service): LinearLayout {
@@ -1655,8 +1640,18 @@ class MainActivity : Activity() {
     }
 
     private fun installNavAutoHide() {
-        // Avoid resizing WebView on touch-down: it can cancel press-and-hold recording gestures.
-        val touchListener = View.OnTouchListener { _, _ -> false }
+        // A short touch near the bottom dismisses the floating dock so the messenger's
+        // own bottom chat/navigation controls remain reachable. No WebView resizing.
+        val touchListener = View.OnTouchListener { view, event ->
+            if (event.action == MotionEvent.ACTION_DOWN &&
+                event.y >= view.height - dp(104) &&
+                !navSuppressedByChat && !navSuppressedByRecording &&
+                !navSuppressedByMediaViewer && !imeVisible
+            ) {
+                hideNavBar()
+            }
+            false
+        }
         telegramView.setOnTouchListener(touchListener)
         maxView.setOnTouchListener(touchListener)
         navBar.setOnClickListener { revealNavBar() }
@@ -1699,7 +1694,6 @@ class MainActivity : Activity() {
             navBar.alpha = 0f
             navBar.translationY = 0f
             navBar.visibility = View.GONE
-            navBar.layoutParams = navBar.layoutParams.apply { height = 0 }
             if (!preserveWebViewInset) updateWebViewBottomInset(0)
             return
         }
@@ -1708,7 +1702,6 @@ class MainActivity : Activity() {
             .withEndAction {
                 if (navHidden) {
                     navBar.visibility = View.GONE
-                    navBar.layoutParams = navBar.layoutParams.apply { height = 0 }
                     if (!preserveWebViewInset) updateWebViewBottomInset(0)
                 }
             }.start()
