@@ -4,12 +4,30 @@ on:
   push:
     branches: [Modern]
     paths:
-      - "android-unified/**"
+      - "TMessagesProj/**"
+      - "TMessagesProj_App/**"
+      - "TMessagesProj_Modules/**"
+      - "buildSrc/**"
+      - "gradle/**"
+      - ".gitmodules"
+      - "build.gradle"
+      - "settings.gradle"
+      - "gradle.properties"
+      - "gradlew"
       - ".github/workflows/telemax-unified-build.yml"
   pull_request:
     branches: [Modern]
     paths:
-      - "android-unified/**"
+      - "TMessagesProj/**"
+      - "TMessagesProj_App/**"
+      - "TMessagesProj_Modules/**"
+      - "buildSrc/**"
+      - "gradle/**"
+      - ".gitmodules"
+      - "build.gradle"
+      - "settings.gradle"
+      - "gradle.properties"
+      - "gradlew"
       - ".github/workflows/telemax-unified-build.yml"
   workflow_dispatch:
 
@@ -23,67 +41,89 @@ jobs:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Получение исходного кода и подмодулей
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Настройка Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-      - name: Настройка инструментов Android SDK
+
+      - name: Установка Android SDK, NDK и CMake
         run: |
           echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-      - name: Установка компонентов Android SDK
-        run: |
           yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses
-          sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          sdkmanager --sdk_root="$ANDROID_HOME" \
+            "platform-tools" \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;27.2.12479018" \
+            "cmake;3.22.1"
+
       - name: Настройка Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
+
       - name: Подготовка постоянной подписи Modern
         id: signing-check
         env:
           TELEMAX_MODERN_KEYSTORE_BASE64: ${{ secrets.TELEMAX_MODERN_KEYSTORE_BASE64 }}
           TELEMAX_MODERN_SIGNING_STORE_PASSWORD: ${{ secrets.TELEMAX_MODERN_SIGNING_STORE_PASSWORD }}
         run: |
-          if [ -n "$TELEMAX_MODERN_KEYSTORE_BASE64" ]; then
-            echo "$TELEMAX_MODERN_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/telemax-modern-signing.p12"
-            echo "TELEMAX_MODERN_SIGNING_STORE_FILE=$RUNNER_TEMP/telemax-modern-signing.p12" >> "$GITHUB_ENV"
-            echo "Постоянный ключ подписи Modern найден."
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-            keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/telemax-modern-signing.p12" -storepass:env TELEMAX_MODERN_SIGNING_STORE_PASSWORD
-          else
-            echo "Ключ подписи Modern ещё не настроен: debug APK будет собран со стандартной debug-подписью."
-            echo "configured=false" >> "$GITHUB_OUTPUT"
+          if [ -z "$TELEMAX_MODERN_KEYSTORE_BASE64" ]; then
+            echo "Не задан TELEMAX_MODERN_KEYSTORE_BASE64" >&2
+            exit 1
           fi
-      - name: Сборка отладочного APK Modern
-        working-directory: android-unified
+          echo "$TELEMAX_MODERN_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/telemax-modern-signing.p12"
+          test -s "$RUNNER_TEMP/telemax-modern-signing.p12"
+          echo "TELEMAX_MODERN_SIGNING_STORE_FILE=$RUNNER_TEMP/telemax-modern-signing.p12" >> "$GITHUB_ENV"
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+          keytool -list -storetype PKCS12 \
+            -keystore "$RUNNER_TEMP/telemax-modern-signing.p12" \
+            -storepass:env TELEMAX_MODERN_SIGNING_STORE_PASSWORD
+
+      - name: Сборка оригинального интерфейса Telegram — Debug APK
         env:
           TELEMAX_MODERN_SIGNING_STORE_PASSWORD: ${{ secrets.TELEMAX_MODERN_SIGNING_STORE_PASSWORD }}
           TELEMAX_MODERN_SIGNING_KEY_ALIAS: ${{ secrets.TELEMAX_MODERN_SIGNING_KEY_ALIAS }}
           TELEMAX_MODERN_SIGNING_KEY_PASSWORD: ${{ secrets.TELEMAX_MODERN_SIGNING_KEY_PASSWORD }}
-        run: gradle :app:assembleDebug
-      - name: Сборка Release APK Modern
-        if: steps.signing-check.outputs.configured == 'true'
-        working-directory: android-unified
+        run: ./gradlew --no-daemon :TMessagesProj_App:assembleAfatDebug
+
+      - name: Сборка Telemax Modern — Release APK
         env:
           TELEMAX_MODERN_SIGNING_STORE_PASSWORD: ${{ secrets.TELEMAX_MODERN_SIGNING_STORE_PASSWORD }}
           TELEMAX_MODERN_SIGNING_KEY_ALIAS: ${{ secrets.TELEMAX_MODERN_SIGNING_KEY_ALIAS }}
           TELEMAX_MODERN_SIGNING_KEY_PASSWORD: ${{ secrets.TELEMAX_MODERN_SIGNING_KEY_PASSWORD }}
-        run: gradle :app:assembleRelease
-      - name: Загрузка отладочного APK Modern
+        run: ./gradlew --no-daemon :TMessagesProj_App:assembleAfatRelease
+
+      - name: Проверка APK и подписи
+        run: |
+          DEBUG_APK="TMessagesProj_App/build/outputs/apk/afat/debug/app.apk"
+          RELEASE_APK="TMessagesProj_App/build/outputs/apk/afat/release/app.apk"
+          test -s "$DEBUG_APK"
+          test -s "$RELEASE_APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$DEBUG_APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$RELEASE_APK"
+          echo "APK успешно собраны и подписи проверены."
+
+      - name: Загрузка Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: telemax-modern-android-debug-apk
-          path: android-unified/app/build/outputs/apk/debug/*.apk
+          name: telemax-modern-telegram-debug-apk
+          path: TMessagesProj_App/build/outputs/apk/afat/debug/app.apk
           if-no-files-found: error
           retention-days: 14
-      - name: Загрузка Release APK Modern
-        if: steps.signing-check.outputs.configured == 'true'
+
+      - name: Загрузка Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: telemax-modern-android-release-apk
-          path: android-unified/app/build/outputs/apk/release/*.apk
+          name: telemax-modern-telegram-release-apk
+          path: TMessagesProj_App/build/outputs/apk/afat/release/app.apk
           if-no-files-found: error
           retention-days: 14
