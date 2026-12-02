@@ -9,10 +9,12 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
+import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 
 class MainActivity : Activity() {
     private lateinit var repository: UnifiedChatRepository
@@ -222,6 +224,7 @@ class MainActivity : Activity() {
 
     private fun showChat(chat: UnifiedChat) {
         isInbox = false
+        repository.markRead(chat.id)
         base(chat.title, "Уведомления · ${chat.messenger.label}")
         body.addView(text("‹  Все чаты", 15f, accent, true).apply {
             setPadding(0, 0, 0, dp(18))
@@ -254,12 +257,50 @@ class MainActivity : Activity() {
                 setPadding(dp(4), 0, dp(4), dp(12))
             })
         }
-        body.addView(text(
-            "Здесь показаны только тексты, которые Telegram или MAX передали в уведомлениях Android. Это не полная история чата. Ответить из Telemax пока нельзя.",
-            12f, muted
-        ).apply {
-            setPadding(dp(13), dp(13), dp(13), dp(13))
-            background = rounded(surface, 14)
-        })
+        if (chat.messenger == Messenger.MAX && MessengerNotificationListener.canReply(chat.id)) {
+            val composer = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val input = EditText(this).apply {
+                hint = "Сообщение"
+                setSingleLine(true)
+                textSize = 15f
+                setTextColor(Color.WHITE)
+                setHintTextColor(muted)
+                setPadding(dp(13), dp(10), dp(13), dp(10))
+                background = rounded(surface, 14)
+            }
+            composer.addView(input, LinearLayout.LayoutParams(0, dp(48), 1f))
+            composer.addView(Button(this).apply {
+                text = "Отправить"
+                isAllCaps = false
+                setOnClickListener {
+                    val message = input.text?.toString().orEmpty().trim()
+                    if (message.isBlank()) return@setOnClickListener
+                    if (MessengerNotificationListener.sendReply(this@MainActivity, chat.id, message)) {
+                        NotificationInboxStore.addOutgoing(this@MainActivity, chat.id, message)
+                        showChat(chat)
+                    } else {
+                        Toast.makeText(this@MainActivity,
+                            "Действие ответа MAX больше недоступно. Дождитесь нового уведомления.",
+                            Toast.LENGTH_LONG).show()
+                    }
+                }
+            }, LinearLayout.LayoutParams(-2, dp(48)).apply { marginStart = dp(8) })
+            body.addView(composer, LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(12)
+                bottomMargin = dp(12)
+            })
+            body.addView(text("Ответ отправляется через действие быстрого ответа из уведомления MAX. Доступность зависит от последнего уведомления.", 11f, muted))
+        } else {
+            body.addView(text(
+                "Здесь показаны только тексты, переданные уведомлениями Android. Это не полная история чата. Ответ доступен только если MAX предоставил действие быстрого ответа.",
+                12f, muted
+            ).apply {
+                setPadding(dp(13), dp(13), dp(13), dp(13))
+                background = rounded(surface, 14)
+            })
+        }
     }
 }
