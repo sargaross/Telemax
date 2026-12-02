@@ -66,6 +66,7 @@ class MainActivity : Activity() {
     private lateinit var telegramView: WebView
     private lateinit var maxView: WebView
     private lateinit var brand: TextView
+    private lateinit var brandIcon: TextView
     private lateinit var header: LinearLayout
     private lateinit var telegramTab: LinearLayout
     private lateinit var maxTab: LinearLayout
@@ -213,24 +214,27 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
 
+        brandIcon = TextView(this).apply {
+            gravity = Gravity.CENTER
+            textSize = 25f
+            includeFontPadding = false
+            setTextColor(Color.WHITE)
+            setPadding(dp(11), dp(7), dp(11), dp(7))
+            background = roundedDrawable(Color.rgb(40, 150, 220), dp(14))
+            elevation = dp(2).toFloat()
+        }
         brand = TextView(this).apply {
-            text = "Telemax"
-            textSize = 18f
-            typeface = Typeface.create("sans-serif-rounded", Typeface.BOLD)
+            text = "Telegram"
+            textSize = 20f
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             setTextColor(primaryText)
             letterSpacing = -0.025f
             includeFontPadding = false
-            setPadding(dp(12), dp(7), dp(14), dp(7))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                if (darkTheme) intArrayOf(Color.rgb(34, 55, 82), Color.rgb(38, 48, 82))
-                else intArrayOf(Color.rgb(229, 243, 255), Color.rgb(239, 237, 255))
-            ).apply {
-                cornerRadius = dp(14).toFloat()
-                setStroke(dp(1), if (darkTheme) Color.argb(75, 135, 180, 235) else Color.argb(115, 118, 157, 220))
-            }
+            setPadding(dp(12), dp(4), dp(8), dp(4))
         }
-
+        topLine.addView(brandIcon, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)
+        ))
         topLine.addView(brand, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
@@ -327,12 +331,10 @@ class MainActivity : Activity() {
     }
 
     private fun updateSystemNavigationBarForChat(inChat: Boolean) {
-        // In chats, keep the WebView above Android's system navigation controls
-        // so the message composer is not covered by the transparent edge-to-edge area.
+        // Keep Android's system-bar appearance and layout flags stable across SPA
+        // chat transitions. Toggling edge-to-edge here caused a visible relayout/jump.
         applyChatBottomInset()
-        window.navigationBarColor = if (inChat) {
-            if (darkTheme) Color.rgb(18, 27, 40) else Color.rgb(248, 250, 253)
-        } else Color.TRANSPARENT
+        window.navigationBarColor = if (darkTheme) Color.rgb(18, 25, 36) else Color.rgb(245, 247, 250)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
         }
@@ -340,13 +342,13 @@ class MainActivity : Activity() {
         window.decorView.systemUiVisibility = (
             View.SYSTEM_UI_FLAG_FULLSCREEN or
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                (if (!inChat) View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION else 0) or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
                 (if (!darkTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                     View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
         )
         if (::navBar.isInitialized) {
             navBar.layoutParams = (navBar.layoutParams as FrameLayout.LayoutParams).apply {
-                bottomMargin = dp(9) + if (inChat) 0 else systemNavigationInsetBottom
+                bottomMargin = dp(9) + systemNavigationInsetBottom
             }
         }
     }
@@ -354,10 +356,10 @@ class MainActivity : Activity() {
     private fun hideStatusBar() {
         // Keep Android's system navigation bar visible, but draw the app behind it.
         @Suppress("DEPRECATION")
+        window.navigationBarColor = if (darkTheme) Color.rgb(18, 25, 36) else Color.rgb(245, 247, 250)
         window.decorView.systemUiVisibility = (
             View.SYSTEM_UI_FLAG_FULLSCREEN or
-                (if (!navSuppressedByChat && !navSuppressedByRecording)
-                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION else 0) or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
                 (if (!darkTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                     View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
@@ -779,59 +781,31 @@ class MainActivity : Activity() {
 
     private fun updateBrandForService(service: Service) {
         val telegram = service == Service.TELEGRAM
-        val accentA = if (telegram) Color.rgb(34, 164, 235) else Color.rgb(20, 190, 145)
-        val accentB = if (telegram) Color.rgb(35, 112, 218) else Color.rgb(0, 139, 112)
-        val headerStart = if (darkTheme) {
-            if (telegram) Color.rgb(9, 35, 61) else Color.rgb(8, 43, 38)
-        } else {
-            if (telegram) Color.rgb(224, 243, 255) else Color.rgb(220, 249, 239)
-        }
-        val headerEnd = if (darkTheme) {
-            if (telegram) Color.rgb(18, 27, 55) else Color.rgb(12, 35, 39)
-        } else {
-            if (telegram) Color.rgb(235, 235, 255) else Color.rgb(232, 250, 244)
-        }
-        header.background = GradientDrawable(
-            GradientDrawable.Orientation.LEFT_RIGHT,
-            intArrayOf(headerStart, headerEnd)
-        )
-        brand.text = if (telegram) "✈  Telemax" else "✦  Telemax"
-        brand.setTextColor(if (darkTheme) Color.WHITE else accentB)
+        val accent = if (telegram) Color.rgb(42, 145, 218) else Color.rgb(45, 164, 125)
+        // Neutral, theme-aware header; only the service mark carries its identity color.
+        header.setBackgroundColor(if (darkTheme) Color.rgb(17, 24, 35) else Color.rgb(250, 251, 253))
+        brand.text = if (telegram) "Telegram" else "MAX"
+        brand.setTextColor(primaryText)
         brand.textSize = 20f
-        brand.letterSpacing = -0.035f
-        brand.typeface = Typeface.create("sans-serif-rounded", Typeface.BOLD)
-        brand.background = GradientDrawable(
-            GradientDrawable.Orientation.LEFT_RIGHT,
-            if (darkTheme) {
-                intArrayOf(
-                    blendColors(accentA, Color.BLACK, 0.60f),
-                    blendColors(accentB, Color.BLACK, 0.52f)
-                )
+        brand.letterSpacing = -0.025f
+        brand.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        brandIcon.text = if (telegram) "➤" else "M"
+        brandIcon.textSize = if (telegram) 25f else 21f
+        brandIcon.setTextColor(Color.WHITE)
+        brandIcon.background = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            if (telegram) {
+                intArrayOf(Color.rgb(67, 174, 237), Color.rgb(31, 119, 198))
             } else {
-                intArrayOf(
-                    blendColors(accentA, Color.WHITE, 0.80f),
-                    blendColors(accentB, Color.WHITE, 0.82f)
-                )
+                intArrayOf(Color.rgb(70, 190, 151), Color.rgb(25, 133, 104))
             }
         ).apply {
-            cornerRadius = dp(16).toFloat()
-            setStroke(dp(1), if (darkTheme) {
-                Color.argb(150, Color.red(accentA), Color.green(accentA), Color.blue(accentA))
-            } else {
-                Color.argb(135, Color.red(accentB), Color.green(accentB), Color.blue(accentB))
-            })
+            cornerRadius = dp(14).toFloat()
+            setStroke(dp(1), Color.argb(75, 255, 255, 255))
         }
-        brand.elevation = dp(3).toFloat()
-        header.setPadding(dp(18), dp(13), dp(18), dp(13))
-    }
-
-    private fun blendColors(foreground: Int, background: Int, ratio: Float): Int {
-        val inverse = 1f - ratio
-        return Color.rgb(
-            (Color.red(foreground) * inverse + Color.red(background) * ratio).toInt(),
-            (Color.green(foreground) * inverse + Color.green(background) * ratio).toInt(),
-            (Color.blue(foreground) * inverse + Color.blue(background) * ratio).toInt()
-        )
+        brandIcon.contentDescription = if (telegram) "Значок Telegram" else "Значок MAX"
+        brandIcon.elevation = dp(2).toFloat()
+        header.setPadding(dp(18), dp(12), dp(18), dp(12))
     }
 
     private fun createNavTab(service: Service): LinearLayout {
