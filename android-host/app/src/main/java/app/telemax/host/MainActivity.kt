@@ -1194,7 +1194,7 @@ class MainActivity : Activity() {
               function lift() {
                 button = findButton();
                 if (!button) return;
-                button.style.setProperty('translate', '0 -104px', 'important');
+                button.style.setProperty('translate', '0 -114px', 'important');
                 button.style.setProperty('transition', 'opacity 180ms ease, visibility 180ms ease, translate 180ms ease', 'important');
                 applyScrollState();
               }
@@ -1319,16 +1319,19 @@ class MainActivity : Activity() {
                 menuRoot = document.createElement('div');
                 menuRoot.id = 'telemax-max-nav-menu';
                 menuRoot.style.cssText =
-                  'position:fixed;right:18px;bottom:116px;z-index:2147483647;' +
+                  'position:fixed;right:18px;bottom:126px;z-index:2147483647;' +
                   'display:flex;flex-direction:column;align-items:flex-end;' +
                   'font-family:Arial,sans-serif;pointer-events:none;';
                 var panel = document.createElement('div');
                 panel.style.cssText =
-                  'display:none;min-width:190px;margin-bottom:10px;padding:7px;' +
-                  'border:1px solid rgba(140,150,165,.28);border-radius:18px;' +
-                  'background:rgba(248,250,253,.96);color:#182230;' +
-                  'box-shadow:0 8px 30px rgba(0,0,0,.2);backdrop-filter:blur(20px);' +
-                  '-webkit-backdrop-filter:blur(20px);pointer-events:auto;';
+                  'position:absolute;right:0;bottom:70px;min-width:204px;padding:8px;' +
+                  'border:1px solid rgba(255,255,255,.72);border-radius:20px;' +
+                  'background:rgba(250,252,255,.97);color:#182230;' +
+                  'box-shadow:0 14px 38px rgba(16,35,70,.24),0 2px 8px rgba(16,35,70,.08);' +
+                  'backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);' +
+                  'pointer-events:none;visibility:hidden;opacity:0;' +
+                  'transform:translateY(10px) scale(.96);transform-origin:bottom right;' +
+                  'transition:opacity .22s ease,transform .28s cubic-bezier(.2,.8,.2,1),visibility .22s;';
                 panel.id = 'telemax-max-nav-panel';
 
                 definitions.forEach(function(def) {
@@ -1360,7 +1363,7 @@ class MainActivity : Activity() {
                   item.addEventListener('click', function() {
                     var target = targets[def.key];
                     if (target) {
-                      panel.style.display = 'none';
+                      setMenuOpen(false);
                       try { target.click(); } catch (e) {}
                     }
                   });
@@ -1372,27 +1375,53 @@ class MainActivity : Activity() {
                 toggle.setAttribute('aria-label', 'Открыть навигацию MAX');
                 toggle.style.cssText =
                   'display:grid;place-items:center;width:58px;height:58px;padding:0;' +
-                  'border:1px solid rgba(255,255,255,.55);border-radius:50%;' +
-                  'background:linear-gradient(145deg,#36b8f4 0%,#477ee8 52%,#765be8 100%);' +
-                  'color:#fff;box-shadow:0 8px 24px rgba(48,91,190,.34),' +
-                  'inset 0 1px 0 rgba(255,255,255,.35);' +
-                  'line-height:1;pointer-events:auto;backdrop-filter:blur(18px);' +
-                  '-webkit-backdrop-filter:blur(18px);transition:transform .18s ease,box-shadow .18s ease;';
+                  'border:1px solid rgba(255,255,255,.7);border-radius:50%;' +
+                  'background:linear-gradient(145deg,#43c5f5 0%,#477fe9 50%,#785ee9 100%);' +
+                  'color:#fff;box-shadow:0 10px 26px rgba(48,91,190,.32),' +
+                  'inset 0 1px 0 rgba(255,255,255,.48);' +
+                  'line-height:1;pointer-events:auto;backdrop-filter:blur(20px);' +
+                  '-webkit-backdrop-filter:blur(20px);' +
+                  'transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s ease;' +
+                  'will-change:transform;';
                 toggle.innerHTML =
                   '<svg width="27" height="27" viewBox="0 0 24 24" fill="none" ' +
                   'stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
-                  '<path d="M4.5 6.5h15M7 12h12.5M4.5 17.5h15"/></svg>';
+                  '<path class="tm-line-top" d="M4.5 6.5h15"/>' +
+                  '<path class="tm-line-mid" d="M7 12h12.5"/>' +
+                  '<path class="tm-line-bottom" d="M4.5 17.5h15"/></svg>' +
+                  '<style>' +
+                  '#telemax-max-nav-menu .tm-line-top,#telemax-max-nav-menu .tm-line-mid,' +
+                  '#telemax-max-nav-menu .tm-line-bottom{transform-box:fill-box;' +
+                  'transition:transform .24s cubic-bezier(.2,.8,.2,1),opacity .16s ease;}' +
+                  '#telemax-max-nav-menu .tm-line-top,#telemax-max-nav-menu .tm-line-bottom{' +
+                  'transform-origin:center;}' +
+                  '#telemax-max-nav-menu button[aria-expanded="true"] .tm-line-top{' +
+                  'transform:translateY(5.5px) rotate(45deg);}' +
+                  '#telemax-max-nav-menu button[aria-expanded="true"] .tm-line-mid{' +
+                  'opacity:0;transform:scaleX(.2);}' +
+                  '#telemax-max-nav-menu button[aria-expanded="true"] .tm-line-bottom{' +
+                  'transform:translateY(-5.5px) rotate(-45deg);}' +
+                  '</style>';
+                function setMenuOpen(open) {
+                  toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                  panel.style.visibility = open ? 'visible' : 'hidden';
+                  panel.style.opacity = open ? '1' : '0';
+                  panel.style.pointerEvents = open ? 'auto' : 'none';
+                  panel.style.transform = open
+                    ? 'translateY(0) scale(1)' : 'translateY(10px) scale(.96)';
+                  toggle.style.transform = open ? 'scale(1.06)' : 'scale(1)';
+                  toggle.style.boxShadow = open
+                    ? '0 13px 30px rgba(48,91,190,.43),inset 0 1px 0 rgba(255,255,255,.5)'
+                    : '0 10px 26px rgba(48,91,190,.32),inset 0 1px 0 rgba(255,255,255,.48)';
+                  toggle.setAttribute('aria-label', open ? 'Закрыть навигацию MAX' : 'Открыть навигацию MAX');
+                }
+                toggle.setAttribute('aria-expanded', 'false');
                 toggle.addEventListener('click', function(event) {
                   event.stopPropagation();
-                  var opening = panel.style.display === 'none';
-                  panel.style.display = opening ? 'block' : 'none';
-                  toggle.style.transform = opening ? 'rotate(90deg) scale(1.04)' : 'rotate(0) scale(1)';
-                  toggle.style.boxShadow = opening
-                    ? '0 10px 28px rgba(48,91,190,.46),inset 0 1px 0 rgba(255,255,255,.4)'
-                    : '0 8px 24px rgba(48,91,190,.34),inset 0 1px 0 rgba(255,255,255,.35)';
+                  setMenuOpen(toggle.getAttribute('aria-expanded') !== 'true');
                 });
                 document.addEventListener('click', function(event) {
-                  if (!menuRoot.contains(event.target)) panel.style.display = 'none';
+                  if (!menuRoot.contains(event.target)) setMenuOpen(false);
                 }, true);
                 menuRoot.appendChild(panel);
                 menuRoot.appendChild(toggle);
@@ -1429,7 +1458,14 @@ class MainActivity : Activity() {
                   if (menuRoot) {
                     menuRoot.style.display = 'none';
                     var panel = document.getElementById('telemax-max-nav-panel');
-                    if (panel) panel.style.display = 'none';
+                    if (panel) {
+                      panel.style.visibility = 'hidden';
+                      panel.style.opacity = '0';
+                      panel.style.pointerEvents = 'none';
+                      panel.style.transform = 'translateY(10px) scale(.96)';
+                      var toggle = menuRoot.querySelector('button[aria-expanded]');
+                      if (toggle) toggle.setAttribute('aria-expanded', 'false');
+                    }
                   }
                 }
               }
