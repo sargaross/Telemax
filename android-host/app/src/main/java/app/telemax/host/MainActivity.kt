@@ -23,7 +23,6 @@ import android.os.Looper
 import android.os.Build
 import android.provider.Settings
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -1688,19 +1687,8 @@ class MainActivity : Activity() {
     }
 
     private fun installNavAutoHide() {
-        // A short touch near the bottom dismisses the floating dock so the messenger's
-        // own bottom chat/navigation controls remain reachable. No WebView resizing.
-        val touchListener = View.OnTouchListener { view, event ->
-            if (event.action == MotionEvent.ACTION_DOWN &&
-                event.y >= view.height - dp(112) &&
-                !navSuppressedByRecording && !navSuppressedByMediaViewer && !imeVisible
-            ) {
-                hideNavBar()
-            }
-            false
-        }
-        telegramView.setOnTouchListener(touchListener)
-        maxView.setOnTouchListener(touchListener)
+        // Keep the app switcher available on list screens. It is hidden only
+        // while a chat, composer, recording, or media viewer needs the space.
         navBar.setOnClickListener { revealNavBar() }
     }
 
