@@ -649,10 +649,9 @@ class MainActivity : Activity() {
 
                 override fun onPermissionRequest(request: PermissionRequest) {
                     runOnUiThread {
-                        val originHost = request.origin.host?.lowercase().orEmpty()
-                        val originAllowed = service.allowedHosts.any {
-                            originHost == it || originHost.endsWith(".$it")
-                        }
+                        // Camera and microphone are granted only to the exact official
+                        // WebView origin, never to arbitrary subdomains or MAX auth redirects.
+                        val originAllowed = request.origin.toString() == service.bridgeOrigin
                         if (!originAllowed) {
                             request.deny()
                             return@runOnUiThread
