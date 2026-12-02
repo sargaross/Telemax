@@ -201,7 +201,11 @@ class MainActivity : Activity() {
         header = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(12), dp(18), dp(12))
-            setBackgroundColor(headerColor)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                if (darkTheme) intArrayOf(Color.rgb(15, 27, 45), Color.rgb(24, 35, 62))
+                else intArrayOf(Color.rgb(255, 255, 255), Color.rgb(239, 247, 255))
+            )
         }
 
         val topLine = LinearLayout(this).apply {
@@ -211,11 +215,20 @@ class MainActivity : Activity() {
 
         brand = TextView(this).apply {
             text = "Telemax"
-            textSize = 17f
+            textSize = 18f
             typeface = Typeface.create("sans-serif-rounded", Typeface.BOLD)
             setTextColor(primaryText)
-            letterSpacing = -0.035f
+            letterSpacing = -0.025f
             includeFontPadding = false
+            setPadding(dp(12), dp(7), dp(14), dp(7))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                if (darkTheme) intArrayOf(Color.rgb(34, 55, 82), Color.rgb(38, 48, 82))
+                else intArrayOf(Color.rgb(229, 243, 255), Color.rgb(239, 237, 255))
+            ).apply {
+                cornerRadius = dp(14).toFloat()
+                setStroke(dp(1), if (darkTheme) Color.argb(75, 135, 180, 235) else Color.argb(115, 118, 157, 220))
+            }
         }
 
         topLine.addView(brand, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
