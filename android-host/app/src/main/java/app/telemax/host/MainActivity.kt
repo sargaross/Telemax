@@ -312,7 +312,10 @@ class MainActivity : Activity() {
             systemNavigationInsetBottom = bottomInset
             applyChatBottomInset()
             navBar.layoutParams = (navBar.layoutParams as FrameLayout.LayoutParams).apply {
-                bottomMargin = dp(9) + bottomInset
+                bottomMargin = dp(9)
+            }
+            dockHandle.layoutParams = (dockHandle.layoutParams as FrameLayout.LayoutParams).apply {
+                bottomMargin = dp(12)
             }
             insets
         }
@@ -339,11 +342,10 @@ class MainActivity : Activity() {
     }
 
     private fun applyChatBottomInset() {
-        // Reserve Android's gesture/navigation area inside the WebView viewport.
-        // This keeps Telegram's message composer above the system navigation bar.
+        // The window now fits content above Android's system navigation bar.
+        // Do not add a second inset: it would lift the composer twice.
         if (!::content.isInitialized) return
-        val safeBottom = systemNavigationInsetBottom.coerceAtLeast(0)
-        if (content.paddingBottom != safeBottom) content.setPadding(0, 0, 0, safeBottom)
+        if (content.paddingBottom != 0) content.setPadding(0, 0, 0, 0)
     }
 
     private fun updateSystemNavigationBarForChat(inChat: Boolean) {
