@@ -62,7 +62,6 @@ class MainActivity : Activity() {
     private lateinit var content: FrameLayout
     private lateinit var appRoot: LinearLayout
     private var systemTopInset = 0
-    private var imeBottomInset = 0
     private lateinit var telegramView: WebView
     private lateinit var maxView: WebView
     private lateinit var brand: TextView
@@ -134,12 +133,8 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        window.setSoftInputMode(
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
-                android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
-            else
-                android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-        )
+        // Let Android resize the WebView viewport naturally when the keyboard opens.
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         applyThemePalette()
         hideStatusBar()
         CookieManager.getInstance().setAcceptCookie(true)
@@ -298,11 +293,6 @@ class MainActivity : Activity() {
                 0
             }
             systemTopInset = maxOf(topInset, cutoutTop)
-            imeBottomInset = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
-            } else {
-                0
-            }
             applyWebViewInsets()
             navBar.layoutParams = (navBar.layoutParams as FrameLayout.LayoutParams).apply {
                 bottomMargin = dp(9)
@@ -333,12 +323,11 @@ class MainActivity : Activity() {
 
     private fun applyWebViewInsets() {
         val top = systemTopInset
-        val bottom = imeBottomInset
         fun update(view: WebView) {
             val params = view.layoutParams as? FrameLayout.LayoutParams ?: return
-            if (params.topMargin != top || params.bottomMargin != bottom) {
+            if (params.topMargin != top || params.bottomMargin != 0) {
                 params.topMargin = top
-                params.bottomMargin = bottom
+                params.bottomMargin = 0
                 view.layoutParams = params
             }
         }
@@ -1728,8 +1717,8 @@ class MainActivity : Activity() {
         ViewGroup.LayoutParams.MATCH_PARENT,
         ViewGroup.LayoutParams.MATCH_PARENT
     ).apply {
-        topMargin = systemTopInset + dp(28)
-        bottomMargin = imeBottomInset
+        topMargin = systemTopInset
+        bottomMargin = 0
     }
 
     private fun updateWebViewBottomInset(inset: Int) {
