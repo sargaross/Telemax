@@ -426,29 +426,13 @@ class MainActivity : Activity() {
             settings.setSupportMultipleWindows(false)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 @Suppress("DEPRECATION")
-                settings.forceDark = WebSettings.FORCE_DARK_AUTO
+                settings.forceDark = if (service == Service.MAX) {
+                    WebSettings.FORCE_DARK_OFF
+                } else {
+                    WebSettings.FORCE_DARK_AUTO
+                }
             }
             webViewClient = object : WebViewClient() {
-                override fun shouldInterceptRequest(
-                    view: WebView,
-                    request: WebResourceRequest
-                ): WebResourceResponse? {
-                    if (service == Service.MAX) {
-                        val host = request.url.host?.lowercase().orEmpty()
-                        val isTelemetry = maxTelemetryHosts.any {
-                            host == it || host.endsWith(".$it")
-                        }
-                        if (isTelemetry) {
-                            return WebResourceResponse(
-                                "text/plain",
-                                "UTF-8",
-                                java.io.ByteArrayInputStream(ByteArray(0))
-                            )
-                        }
-                    }
-                    return super.shouldInterceptRequest(view, request)
-                }
-
                 override fun onReceivedError(
                     view: WebView,
                     request: WebResourceRequest,
@@ -461,6 +445,25 @@ class MainActivity : Activity() {
                                 Toast.makeText(
                                     this@MainActivity,
                                     "MAX: ошибка загрузки (" + error.errorCode + "). Проверьте интернет и повторите попытку.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                    }
+                }
+
+                override fun onReceivedHttpError(
+                    view: WebView,
+                    request: WebResourceRequest,
+                    errorResponse: WebResourceResponse
+                ) {
+                    super.onReceivedHttpError(view, request, errorResponse)
+                    if (request.isForMainFrame && service == Service.MAX) {
+                        runOnUiThread {
+                            if (active == service && view.visibility == View.VISIBLE) {
+                                Toast.makeText(
+                                    this@MainActivity,
+                                    "MAX: сервер вернул HTTP " + errorResponse.statusCode + ".",
                                     Toast.LENGTH_LONG
                                 ).show()
                             }
@@ -1189,7 +1192,7 @@ class MainActivity : Activity() {
               function lift() {
                 button = findButton();
                 if (!button) return;
-                button.style.setProperty('translate', '0 -98px', 'important');
+                button.style.setProperty('translate', '0 -104px', 'important');
                 button.style.setProperty('transition', 'opacity 180ms ease, visibility 180ms ease, translate 180ms ease', 'important');
                 applyScrollState();
               }
@@ -1314,7 +1317,7 @@ class MainActivity : Activity() {
                 menuRoot = document.createElement('div');
                 menuRoot.id = 'telemax-max-nav-menu';
                 menuRoot.style.cssText =
-                  'position:fixed;right:18px;bottom:110px;z-index:2147483647;' +
+                  'position:fixed;right:18px;bottom:116px;z-index:2147483647;' +
                   'display:flex;flex-direction:column;align-items:flex-end;' +
                   'font-family:Arial,sans-serif;pointer-events:none;';
                 var panel = document.createElement('div');
