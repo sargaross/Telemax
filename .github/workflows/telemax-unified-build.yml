@@ -80,7 +80,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Загрузка Release APK Modern
-        if: ${{ secrets.TELEMAX_MODERN_KEYSTORE_BASE64 != '' }}
+        if: steps.signing-check.outputs.configured == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: telemax-modern-android-release-apk
