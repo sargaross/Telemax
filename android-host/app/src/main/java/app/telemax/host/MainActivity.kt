@@ -71,6 +71,7 @@ class MainActivity : Activity() {
     private lateinit var navBar: LinearLayout
     private lateinit var progress: ProgressBar
     private var active = Service.TELEGRAM
+    private var maxLoadStarted = false
     private val uiHandler = Handler(Looper.getMainLooper())
     private var navHidden = false
     private var navSuppressedByComposer = false
@@ -136,7 +137,9 @@ class MainActivity : Activity() {
         CookieManager.getInstance().setAcceptCookie(true)
         buildLayout()
         telegramView = createServiceView(Service.TELEGRAM)
-        maxView = createServiceView(Service.MAX)
+        // Start MAX only when its tab is first opened. Loading both large SPAs
+        // at startup can contend for the shared WebView/Chromium resources.
+        maxView = createServiceView(Service.MAX, autoLoad = false)
         content.addView(telegramView, webViewLayoutParams())
         content.addView(maxView, webViewLayoutParams())
         navBar.bringToFront()
@@ -325,11 +328,7 @@ class MainActivity : Activity() {
             View.SYSTEM_UI_FLAG_FULLSCREEN or
                 View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                (if (navSuppressedByRecording)
-                    (View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
-                else 0) or
-                (if (!darkTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                    !navSuppressedByRecording)
+                (if (!darkTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                     View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
             )
     }
@@ -713,6 +712,10 @@ class MainActivity : Activity() {
         }
         val target = if (service == Service.TELEGRAM) telegramView else maxView
         active = service
+        if (service == Service.MAX && !maxLoadStarted) {
+            maxLoadStarted = true
+            target.loadUrl(Service.MAX.url)
+        }
         telegramView.animate().cancel()
         maxView.animate().cancel()
         telegramView.translationX = 0f
@@ -935,7 +938,7 @@ class MainActivity : Activity() {
                     navRevealTask?.let(uiHandler::removeCallbacks)
                     navRevealTask = null
                     hideNavBar(immediate = true)
-                } else if (!navSuppressedByMediaViewer && !imeVisible) {
+                } else if (!navSuppressedByMediaViewer && !imeVisible && !navSuppressedByRecording) {
                     // Leaving a chat is authoritative: clear stale composer
                     // suppression left behind by the chat's message editor.
                     navRevealTask?.let(uiHandler::removeCallbacks)
@@ -976,6 +979,7 @@ class MainActivity : Activity() {
 
         fun composerInactive() {
             runOnUiThread {
+                if (navSuppressedByRecording) return@runOnUiThread
                 navRevealTask?.let(uiHandler::removeCallbacks)
                 navRevealTask = null
                 if (imeVisible) {
@@ -1603,7 +1607,8 @@ class MainActivity : Activity() {
     }
 
     private fun revealNavBar() {
-        if (navSuppressedByComposer || navSuppressedByMediaViewer || navSuppressedByChat) return
+        if (navSuppressedByComposer || navSuppressedByMediaViewer ||
+            navSuppressedByChat || navSuppressedByRecording) return
         navHideTask?.let(uiHandler::removeCallbacks)
         navHideTask = null
         if (!navHidden) {
