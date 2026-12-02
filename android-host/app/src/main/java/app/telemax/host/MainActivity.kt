@@ -62,7 +62,8 @@ class MainActivity : Activity() {
 
     private lateinit var content: FrameLayout
     private lateinit var appRoot: LinearLayout
-    private var systemNavigationInsetBottom = 0
+    private var systemTopInset = 0
+    private var imeBottomInset = 0
     private lateinit var telegramView: WebView
     private lateinit var maxView: WebView
     private lateinit var brand: TextView
@@ -71,7 +72,7 @@ class MainActivity : Activity() {
     private lateinit var telegramTab: LinearLayout
     private lateinit var maxTab: LinearLayout
     private lateinit var navBar: LinearLayout
-    private lateinit var dockHandle: TextView
+    private lateinit var topGradient: View
     private lateinit var progress: ProgressBar
     private var active = Service.TELEGRAM
     private var maxLoadStarted = false
@@ -135,6 +136,12 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        window.setSoftInputMode(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+                android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+            else
+                android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        )
         applyThemePalette()
         hideStatusBar()
         CookieManager.getInstance().setAcceptCookie(true)
@@ -145,6 +152,7 @@ class MainActivity : Activity() {
         maxView = createServiceView(Service.MAX, autoLoad = false)
         content.addView(telegramView, webViewLayoutParams())
         content.addView(maxView, webViewLayoutParams())
+        topGradient.bringToFront()
         navBar.bringToFront()
         select(if (intent.getStringExtra(MessengerNotificationListener.EXTRA_SOURCE) == MessengerNotificationListener.SOURCE_MAX) Service.MAX else Service.TELEGRAM)
         installNavAutoHide()
@@ -175,7 +183,7 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
         }
-        window.statusBarColor = pageBackground
+        window.statusBarColor = Color.TRANSPARENT
         window.setBackgroundDrawable(ColorDrawable(pageBackground))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             window.attributes = window.attributes.apply {
@@ -248,6 +256,20 @@ class MainActivity : Activity() {
         content = FrameLayout(this).apply {
             setBackgroundColor(pageBackground)
         }
+        topGradient = View(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    Color.argb(178, 0, 0, 0),
+                    Color.argb(112, 0, 0, 0),
+                    Color.argb(38, 0, 0, 0),
+                    Color.TRANSPARENT
+                )
+            )
+            elevation = dp(6).toFloat()
+            isClickable = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
 
         root.addView(progress, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(2)
@@ -277,45 +299,37 @@ class MainActivity : Activity() {
             setMargins(dp(18), dp(5), dp(18), dp(9))
         }
         content.addView(navBar, navParams)
-        dockHandle = TextView(this).apply {
-            text = "‹"
-            textSize = 25f
-            gravity = Gravity.CENTER
-            includeFontPadding = false
-            setTextColor(primaryText)
-            background = GradientDrawable().apply {
-                setColor(if (darkTheme) Color.rgb(38, 48, 62) else Color.rgb(255, 255, 255))
-                cornerRadius = dp(18).toFloat()
-                setStroke(dp(1), if (darkTheme) Color.argb(90, 180, 200, 225) else Color.argb(100, 80, 100, 125))
-            }
-            elevation = dp(8).toFloat()
-            contentDescription = "Открыть панель Telemax"
-            visibility = View.GONE
-            setOnClickListener { revealNavBar() }
-        }
-        val handleParams = FrameLayout.LayoutParams(dp(34), dp(42), Gravity.END or Gravity.BOTTOM).apply {
-            rightMargin = dp(5)
-            bottomMargin = dp(12) + systemNavigationInsetBottom
-        }
-        content.addView(dockHandle, handleParams)
+        content.addView(topGradient, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(58), Gravity.TOP
+        ))
         setContentView(root)
         root.setOnApplyWindowInsetsListener { _, insets ->
-            val bottomInset = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val topInset = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 insets.getInsets(
-                    android.view.WindowInsets.Type.navigationBars() or
+                    android.view.WindowInsets.Type.statusBars() or
                         android.view.WindowInsets.Type.displayCutout()
-                ).bottom
+                ).top
             } else {
                 @Suppress("DEPRECATION")
-                insets.systemWindowInsetBottom
+                insets.systemWindowInsetTop
             }
-            systemNavigationInsetBottom = bottomInset
-            applyChatBottomInset()
+            val cutoutTop = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                insets.displayCutout?.safeInsetTop ?: 0
+            } else {
+                0
+            }
+            systemTopInset = maxOf(topInset, cutoutTop)
+            imeBottomInset = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
+            } else {
+                0
+            }
+            topGradient.layoutParams = (topGradient.layoutParams as FrameLayout.LayoutParams).apply {
+                height = systemTopInset + dp(18)
+            }
+            applyWebViewInsets()
             navBar.layoutParams = (navBar.layoutParams as FrameLayout.LayoutParams).apply {
                 bottomMargin = dp(9)
-            }
-            dockHandle.layoutParams = (dockHandle.layoutParams as FrameLayout.LayoutParams).apply {
-                bottomMargin = dp(12)
             }
             insets
         }
@@ -341,11 +355,23 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun applyWebViewInsets() {
+        val top = systemTopInset + dp(28)
+        val bottom = imeBottomInset
+        fun update(view: WebView) {
+            val params = view.layoutParams as? FrameLayout.LayoutParams ?: return
+            if (params.topMargin != top || params.bottomMargin != bottom) {
+                params.topMargin = top
+                params.bottomMargin = bottom
+                view.layoutParams = params
+            }
+        }
+        if (::telegramView.isInitialized) update(telegramView)
+        if (::maxView.isInitialized) update(maxView)
+    }
+
     private fun applyChatBottomInset() {
-        // The window now fits content above Android's system navigation bar.
-        // Do not add a second inset: it would lift the composer twice.
-        if (!::content.isInitialized) return
-        if (content.paddingBottom != 0) content.setPadding(0, 0, 0, 0)
+        applyWebViewInsets()
     }
 
     private fun updateSystemNavigationBarForChat(inChat: Boolean) {
@@ -358,11 +384,6 @@ class MainActivity : Activity() {
                 bottomMargin = dp(9)
             }
         }
-        if (::dockHandle.isInitialized) {
-            dockHandle.layoutParams = (dockHandle.layoutParams as FrameLayout.LayoutParams).apply {
-                bottomMargin = dp(12)
-            }
-        }
     }
 
     @Suppress("DEPRECATION")
@@ -371,7 +392,7 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
         }
-        val flags = View.SYSTEM_UI_FLAG_FULLSCREEN or
+        val flags = View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
             (if (!darkTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                 View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
@@ -965,6 +986,7 @@ class MainActivity : Activity() {
             fresh.visibility = if (wasVisible) View.VISIBLE else View.GONE
             if (service == Service.TELEGRAM) telegramView = fresh else maxView = fresh
             content.addView(fresh, webViewLayoutParams())
+            topGradient.bringToFront()
             navBar.bringToFront()
 
             if (throttled) {
@@ -1696,7 +1718,6 @@ class MainActivity : Activity() {
         if (!navHidden) {
             navBar.alpha = 1f
             navBar.translationY = 0f
-            updateDockHandle()
             currentWebView().evaluateJavascript("window.__telemaxSetDockVisible && window.__telemaxSetDockVisible(true)", null)
             return
         }
@@ -1709,23 +1730,6 @@ class MainActivity : Activity() {
         navBar.translationY = dp(18).toFloat()
         navBar.animate().cancel()
         navBar.animate().alpha(1f).translationY(0f).setDuration(180).withLayer().start()
-        updateDockHandle()
-    }
-
-    private fun updateDockHandle() {
-        if (!::dockHandle.isInitialized) return
-        val shouldShow = navHidden && !imeVisible &&
-            !navSuppressedByRecording && !navSuppressedByMediaViewer
-        dockHandle.animate().cancel()
-        if (shouldShow) {
-            dockHandle.visibility = View.VISIBLE
-            dockHandle.alpha = 0f
-            dockHandle.translationX = dp(8).toFloat()
-            dockHandle.animate().alpha(1f).translationX(0f).setDuration(180).withLayer().start()
-        } else {
-            dockHandle.alpha = 0f
-            dockHandle.visibility = View.GONE
-        }
     }
 
     private fun hideNavBar(preserveWebViewInset: Boolean = false, immediate: Boolean = false) {
@@ -1737,7 +1741,6 @@ class MainActivity : Activity() {
             navBar.alpha = 0f
             navBar.translationY = 0f
             navBar.visibility = View.GONE
-            updateDockHandle()
             if (!preserveWebViewInset) updateWebViewBottomInset(0)
             return
         }
@@ -1746,7 +1749,6 @@ class MainActivity : Activity() {
             .withEndAction {
                 if (navHidden) {
                     navBar.visibility = View.GONE
-                    updateDockHandle()
                     if (!preserveWebViewInset) updateWebViewBottomInset(0)
                 }
             }.start()
@@ -1761,7 +1763,10 @@ class MainActivity : Activity() {
     private fun webViewLayoutParams() = FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT,
         ViewGroup.LayoutParams.MATCH_PARENT
-    )
+    ).apply {
+        topMargin = systemTopInset + dp(28)
+        bottomMargin = imeBottomInset
+    }
 
     private fun updateWebViewBottomInset(inset: Int) {
         // Intentionally unused: the navigation dock is an overlay, not reserved layout space.
