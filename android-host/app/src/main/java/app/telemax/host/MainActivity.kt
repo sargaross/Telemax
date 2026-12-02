@@ -1163,7 +1163,7 @@ class MainActivity : Activity() {
               function lift() {
                 button = findButton();
                 if (!button) return;
-                button.style.setProperty('translate', '0 -88px', 'important');
+                button.style.setProperty('translate', '0 -98px', 'important');
                 button.style.setProperty('transition', 'opacity 180ms ease, visibility 180ms ease, translate 180ms ease', 'important');
                 applyScrollState();
               }
@@ -1220,10 +1220,10 @@ class MainActivity : Activity() {
               var observerTimer = null;
 
               var definitions = [
-                {key:'contacts', title:'Контакты', pattern:/^(contacts?|контакты?)$/i, icon:'●'},
-                {key:'calls', title:'Звонки', pattern:/^(calls?|звонки?|вызовы?)$/i, icon:'☎'},
-                {key:'chats', title:'Чаты', pattern:/^(chats?|чаты?)$/i, icon:'▤'},
-                {key:'settings', title:'Настройки', pattern:/^(settings?|настройки)$/i, icon:'⚙'}
+                {key:'contacts', title:'Контакты', pattern:/^(contacts?|контакты?)$/i, icon:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.5-3.5 2.7-5.3 6.5-5.3s6 1.8 6.5 5.3"/></svg>'},
+                {key:'calls', title:'Звонки', pattern:/^(calls?|звонки?|вызовы?)$/i, icon:'<svg viewBox="0 0 24 24"><path d="M7 3.8 4.8 5c-.9.5-1.2 1.6-.8 2.6 2.2 5.6 6.8 10.2 12.4 12.4 1 .4 2.1.1 2.6-.8l1.2-2.2-4.1-3-2 2c-2.5-1.1-4.5-3.1-5.6-5.6l2-2-3.5-4.6Z"/></svg>'},
+                {key:'chats', title:'Чаты', pattern:/^(chats?|чаты?)$/i, icon:'<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.7A2.5 2.5 0 0 1 4 14V5.5Z"/><path d="M8 8h8M8 12h5"/></svg>'},
+                {key:'settings', title:'Настройки', pattern:/^(settings?|настройки)$/i, icon:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1.9-1.5 2.6-1.4-.5a7.8 7.8 0 0 1-1.5.9l-.2 1.5h-3l-.2-1.5a7.8 7.8 0 0 1-1.5-.9l-1.4.5-1.5-2.6 1.1-.9a7 7 0 0 1 0-1.8l-1.1-.9 1.5-2.6 1.4.5a7.8 7.8 0 0 1 1.5-.9l.2-1.5h3l.2 1.5a7.8 7.8 0 0 1 1.5.9l1.4-.5 1.5 2.6-1.1.9a7 7 0 0 1-.1 1.8Z"/></svg>'}
               ];
 
               function matchesDefinition(el, definition) {
@@ -1288,7 +1288,7 @@ class MainActivity : Activity() {
                 menuRoot = document.createElement('div');
                 menuRoot.id = 'telemax-max-nav-menu';
                 menuRoot.style.cssText =
-                  'position:fixed;right:18px;bottom:100px;z-index:2147483647;' +
+                  'position:fixed;right:18px;bottom:110px;z-index:2147483647;' +
                   'display:flex;flex-direction:column;align-items:flex-end;' +
                   'font-family:Arial,sans-serif;pointer-events:none;';
                 var panel = document.createElement('div');
@@ -1304,12 +1304,28 @@ class MainActivity : Activity() {
                   var item = document.createElement('button');
                   item.type = 'button';
                   item.style.cssText =
-                    'display:flex;align-items:center;gap:13px;width:100%;height:46px;' +
-                    'padding:0 13px;border:0;border-radius:12px;background:transparent;' +
-                    'color:inherit;font-size:15px;text-align:left;';
+                    'display:flex;align-items:center;gap:12px;width:100%;height:48px;' +
+                    'padding:0 12px;border:0;border-radius:14px;background:transparent;' +
+                    'color:inherit;font-size:14px;font-weight:600;text-align:left;' +
+                    'transition:background .16s ease,transform .16s ease;';
                   item.innerHTML =
-                    '<span style="width:24px;text-align:center;font-size:18px">' +
-                    def.icon + '</span><span>' + def.title + '</span>';
+                    '<span style="display:grid;place-items:center;width:34px;height:34px;' +
+                    'flex:0 0 34px;border-radius:12px;background:rgba(67,117,220,.11);' +
+                    'color:#4778d5"><span style="display:block;width:19px;height:19px;' +
+                    'fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;' +
+                    'stroke-linejoin:round">' + def.icon + '</span></span>' +
+                    '<span style="flex:1">' + def.title + '</span>' +
+                    '<span style="color:#98a2b3;font-size:19px;font-weight:400">›</span>';
+                  item.addEventListener('pointerdown', function() {
+                    item.style.background = 'rgba(67,117,220,.12)';
+                    item.style.transform = 'scale(.985)';
+                  });
+                  ['pointerup','pointercancel','pointerleave'].forEach(function(type) {
+                    item.addEventListener(type, function() {
+                      item.style.background = 'transparent';
+                      item.style.transform = 'scale(1)';
+                    });
+                  });
                   item.addEventListener('click', function() {
                     var target = targets[def.key];
                     if (target) {
@@ -1324,18 +1340,25 @@ class MainActivity : Activity() {
                 toggle.type = 'button';
                 toggle.setAttribute('aria-label', 'Открыть навигацию MAX');
                 toggle.style.cssText =
-                  'width:54px;height:54px;border:1px solid rgba(140,150,165,.3);' +
-                  'border-radius:50%;background:rgba(248,250,253,.96);color:#182230;' +
-                  'box-shadow:0 5px 22px rgba(0,0,0,.2);font-size:27px;' +
-                  'line-height:1;pointer-events:auto;backdrop-filter:blur(20px);' +
-                  '-webkit-backdrop-filter:blur(20px);';
+                  'display:grid;place-items:center;width:58px;height:58px;padding:0;' +
+                  'border:1px solid rgba(255,255,255,.55);border-radius:50%;' +
+                  'background:linear-gradient(145deg,#36b8f4 0%,#477ee8 52%,#765be8 100%);' +
+                  'color:#fff;box-shadow:0 8px 24px rgba(48,91,190,.34),' +
+                  'inset 0 1px 0 rgba(255,255,255,.35);' +
+                  'line-height:1;pointer-events:auto;backdrop-filter:blur(18px);' +
+                  '-webkit-backdrop-filter:blur(18px);transition:transform .18s ease,box-shadow .18s ease;';
                 toggle.innerHTML =
-                  '<svg width="25" height="25" viewBox="0 0 24 24" fill="none" ' +
-                  'stroke="currentColor" stroke-width="2.2" stroke-linecap="round">' +
-                  '<path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+                  '<svg width="27" height="27" viewBox="0 0 24 24" fill="none" ' +
+                  'stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
+                  '<path d="M4.5 6.5h15M7 12h12.5M4.5 17.5h15"/></svg>';
                 toggle.addEventListener('click', function(event) {
                   event.stopPropagation();
-                  panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+                  var opening = panel.style.display === 'none';
+                  panel.style.display = opening ? 'block' : 'none';
+                  toggle.style.transform = opening ? 'rotate(90deg) scale(1.04)' : 'rotate(0) scale(1)';
+                  toggle.style.boxShadow = opening
+                    ? '0 10px 28px rgba(48,91,190,.46),inset 0 1px 0 rgba(255,255,255,.4)'
+                    : '0 8px 24px rgba(48,91,190,.34),inset 0 1px 0 rgba(255,255,255,.35)';
                 });
                 document.addEventListener('click', function(event) {
                   if (!menuRoot.contains(event.target)) panel.style.display = 'none';
