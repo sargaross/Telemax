@@ -645,21 +645,22 @@ class MainActivity : Activity() {
 
     private fun select(service: Service, animate: Boolean = false) {
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        // Keep the dock hidden until the destination WebView reports whether it is
-        // already inside a chat. Each service retains its own SPA screen state.
+        // Reset state from the previous WebView before checking the destination.
+        // Each service retains its own SPA state, so force a fresh chat-state report.
         navRevealTask?.let(uiHandler::removeCallbacks)
         navRevealTask = null
-        navSuppressedByChat = true
+        navSuppressedByChat = false
         navSuppressedByComposer = false
         navSuppressedByMediaViewer = false
-        if (::navBar.isInitialized) hideNavBar()
+        updateSystemNavigationBarForChat(false)
         if (active == service && telegramView.visibility == View.VISIBLE && maxView.visibility == View.GONE ||
             active == service && maxView.visibility == View.VISIBLE && telegramView.visibility == View.GONE
         ) {
             updateTab(telegramTab, service == Service.TELEGRAM)
             updateTab(maxTab, service == Service.MAX)
+            revealNavBar()
             currentWebView().evaluateJavascript(
-                "window.__telemaxCheckChatView && window.__telemaxCheckChatView()", null
+                "window.__telemaxCheckChatView && window.__telemaxCheckChatView(true)", null
             )
             return
         }
@@ -684,8 +685,9 @@ class MainActivity : Activity() {
             target.translationY = 0f
         }
         // Re-check the retained SPA state immediately after switching tabs.
+        revealNavBar()
         target.post {
-            target.evaluateJavascript("window.__telemaxCheckChatView && window.__telemaxCheckChatView()", null)
+            target.evaluateJavascript("window.__telemaxCheckChatView && window.__telemaxCheckChatView(true)", null)
         }
         val currentProgress = currentWebView().progress
         progress.progress = currentProgress
@@ -1100,9 +1102,9 @@ class MainActivity : Activity() {
                 });
               }
               window.__telemaxIsChatOpen = chatOpen;
-              function check() {
+              function check(force) {
                 var state = chatOpen();
-                if (state !== lastState) {
+                if (force || state !== lastState) {
                   lastState = state;
                   if (bridge) bridge.chatViewChanged(state, '__SERVICE_NAME__');
                 }
@@ -1161,7 +1163,7 @@ class MainActivity : Activity() {
               function lift() {
                 button = findButton();
                 if (!button) return;
-                button.style.setProperty('translate', '0 -76px', 'important');
+                button.style.setProperty('translate', '0 -88px', 'important');
                 button.style.setProperty('transition', 'opacity 180ms ease, visibility 180ms ease, translate 180ms ease', 'important');
                 applyScrollState();
               }
@@ -1286,7 +1288,7 @@ class MainActivity : Activity() {
                 menuRoot = document.createElement('div');
                 menuRoot.id = 'telemax-max-nav-menu';
                 menuRoot.style.cssText =
-                  'position:fixed;right:18px;bottom:88px;z-index:2147483647;' +
+                  'position:fixed;right:18px;bottom:100px;z-index:2147483647;' +
                   'display:flex;flex-direction:column;align-items:flex-end;' +
                   'font-family:Arial,sans-serif;pointer-events:none;';
                 var panel = document.createElement('div');
