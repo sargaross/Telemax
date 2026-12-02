@@ -4,9 +4,6 @@ Telemax — Android-приложение, объединяющее доступ 
 
 > Telemax — независимый неофициальный проект. Он не связан с Telegram или MAX и не одобрен этими сервисами.
 
-[![Android](https://img.shields.io/badge/ПЛАТФОРМА-ANDROID-2ea44f?style=for-the-badge&logo=android)](https://github.com/sargaross/Telemax/actions/workflows/telemax-build.yml)
-[![Исходный код](https://img.shields.io/badge/ИСХОДНЫЙ_КОД-GITHUB-181717?style=for-the-badge&logo=github)](https://github.com/sargaross/Telemax)
-
 [![Скачать последнюю версию на Android](https://img.shields.io/badge/СКАЧАТЬ_ПОСЛЕДНЮЮ_ВЕРСИЮ-ANDROID-2ea44f?style=for-the-badge&logo=android)](https://github.com/sargaross/Telemax/releases/latest/download/Telemax.apk)
 [![Скачать на iOS](https://img.shields.io/badge/СКАЧАТЬ-НА_iOS-000000?style=for-the-badge&logo=apple)](#ios-версия)
 
