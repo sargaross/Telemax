@@ -6,6 +6,8 @@ Telemax — Android-приложение, объединяющее доступ 
 
 [![Скачать последнюю версию на Android](https://img.shields.io/badge/СКАЧАТЬ_ПОСЛЕДНЮЮ_ВЕРСИЮ-ANDROID-2ea44f?style=for-the-badge&logo=android)](https://github.com/sargaross/Telemax/releases/latest/download/Telemax.apk)
 [![Скачать на iOS](https://img.shields.io/badge/СКАЧАТЬ-НА_iOS-000000?style=for-the-badge&logo=apple)](#ios-версия)
+<img width="2048" height="2048" alt="Image (1)" src="https://github.com/user-attachments/assets/09114ace-6ff5-44b1-8fac-eed36c319e67" /> <img width="1984" height="2116" alt="Image" src="https://github.com/user-attachments/assets/eff0dc09-fd36-4951-9c63-2355e162a759" />
+
 
 ## Актуальное состояние
 
