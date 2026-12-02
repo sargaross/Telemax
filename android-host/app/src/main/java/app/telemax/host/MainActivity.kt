@@ -341,7 +341,7 @@ class MainActivity : Activity() {
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = (
             View.SYSTEM_UI_FLAG_FULLSCREEN or
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                (if (!navSuppressedByChat) View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION else 0) or
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
                 (if (!darkTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                     View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
@@ -1217,6 +1217,7 @@ class MainActivity : Activity() {
               window.__telemaxIsChatOpen = chatOpen;
               function check(force) {
                 var state = chatOpen();
+                if (state && window.__telemaxMaxMenuHide) window.__telemaxMaxMenuHide();
                 if (force || state !== lastState) {
                   lastState = state;
                   if (bridge) bridge.chatViewChanged(state, '__SERVICE_NAME__');
@@ -1324,6 +1325,20 @@ class MainActivity : Activity() {
 
               var menuRoot = null;
               var navRoot = null;
+              window.__telemaxMaxMenuHide = function() {
+                if (menuRoot) {
+                  menuRoot.style.display = 'none';
+                  var panel = document.getElementById('telemax-max-nav-panel');
+                  if (panel) {
+                    panel.style.visibility = 'hidden';
+                    panel.style.opacity = '0';
+                    panel.style.pointerEvents = 'none';
+                    panel.style.transform = 'translateY(10px) scale(.96)';
+                  }
+                  var toggle = menuRoot.querySelector('button[aria-expanded]');
+                  if (toggle) toggle.setAttribute('aria-expanded', 'false');
+                }
+              };
               var targets = {};
               var observerTimer = null;
 
@@ -1507,7 +1522,8 @@ class MainActivity : Activity() {
 
               function refresh() {
                 if (navRoot && navRoot.isConnected) {
-                  if (menuRoot) menuRoot.style.display = 'flex';
+                  if (menuRoot) menuRoot.style.display =
+                    (window.__telemaxIsChatOpen && window.__telemaxIsChatOpen()) ? 'none' : 'flex';
                   return;
                 }
                 if (navRoot && !navRoot.isConnected) navRoot = null;
