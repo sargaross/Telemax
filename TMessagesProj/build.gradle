@@ -255,7 +255,8 @@ def getProps(String propName) {
         return "";
     }
 }
-apply plugin: 'com.google.gms.google-services'
+// Firebase configuration belongs to the upstream Telegram application ID.
+// Telemax must supply its own Firebase project configuration before enabling Google Services.
 
 task checkVisibility {
     doFirst {
