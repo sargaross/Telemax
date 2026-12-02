@@ -62,6 +62,7 @@ class MainActivity : Activity() {
     private lateinit var content: FrameLayout
     private lateinit var appRoot: LinearLayout
     private var systemTopInset = 0
+    private var imeBottomInset = 0
     private lateinit var telegramView: WebView
     private lateinit var maxView: WebView
     private lateinit var brand: TextView
@@ -134,7 +135,12 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         // Let Android resize the WebView viewport naturally when the keyboard opens.
-        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        window.setSoftInputMode(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+                android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+            else
+                android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        )
         applyThemePalette()
         hideStatusBar()
         CookieManager.getInstance().setAcceptCookie(true)
@@ -293,7 +299,28 @@ class MainActivity : Activity() {
                 0
             }
             systemTopInset = maxOf(topInset, cutoutTop)
+            imeBottomInset = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
+            } else {
+                0
+            }
             applyWebViewInsets()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val keyboardNowVisible = insets.isVisible(android.view.WindowInsets.Type.ime())
+                if (keyboardNowVisible != imeVisible) {
+                    imeVisible = keyboardNowVisible
+                    if (imeVisible) {
+                        navRevealTask?.let(uiHandler::removeCallbacks)
+                        navRevealTask = null
+                        navSuppressedByComposer = true
+                        hideNavBar()
+                    } else if (!navSuppressedByChat && !navSuppressedByMediaViewer &&
+                        !navSuppressedByRecording) {
+                        navSuppressedByComposer = false
+                        revealNavBar()
+                    }
+                }
+            }
             navBar.layoutParams = (navBar.layoutParams as FrameLayout.LayoutParams).apply {
                 bottomMargin = dp(9)
             }
@@ -302,6 +329,7 @@ class MainActivity : Activity() {
         root.requestApplyInsets()
 
         root.viewTreeObserver.addOnGlobalLayoutListener {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return@addOnGlobalLayoutListener
             val visibleFrame = Rect()
             root.getWindowVisibleDisplayFrame(visibleFrame)
             val obscuredHeight = root.rootView.height - visibleFrame.bottom
@@ -325,9 +353,10 @@ class MainActivity : Activity() {
         val top = systemTopInset
         fun update(view: WebView) {
             val params = view.layoutParams as? FrameLayout.LayoutParams ?: return
-            if (params.topMargin != top || params.bottomMargin != 0) {
+            val bottom = imeBottomInset
+            if (params.topMargin != top || params.bottomMargin != bottom) {
                 params.topMargin = top
-                params.bottomMargin = 0
+                params.bottomMargin = bottom
                 view.layoutParams = params
             }
         }
@@ -1303,7 +1332,7 @@ class MainActivity : Activity() {
               function lift() {
                 button = findButton();
                 if (!button) return;
-                button.style.setProperty('translate', '0 -94px', 'important');
+                button.style.setProperty('translate', '0 -84px', 'important');
                 button.style.setProperty('transition', 'opacity 180ms ease, visibility 180ms ease, translate 180ms ease', 'important');
                 applyScrollState();
               }
@@ -1437,7 +1466,7 @@ class MainActivity : Activity() {
                 menuRoot = document.createElement('div');
                 menuRoot.id = 'telemax-max-nav-menu';
                 menuRoot.style.cssText =
-                  'position:fixed;right:18px;bottom:106px;z-index:2147483647;' +
+                  'position:fixed;right:18px;bottom:96px;z-index:2147483647;' +
                   'display:flex;flex-direction:column;align-items:flex-end;' +
                   'font-family:Arial,sans-serif;pointer-events:none;';
                 var panel = document.createElement('div');
@@ -1718,7 +1747,7 @@ class MainActivity : Activity() {
         ViewGroup.LayoutParams.MATCH_PARENT
     ).apply {
         topMargin = systemTopInset
-        bottomMargin = 0
+        bottomMargin = imeBottomInset
     }
 
     private fun updateWebViewBottomInset(inset: Int) {
