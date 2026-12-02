@@ -1,6 +1,10 @@
 package app.telemax.unified
 
+import android.app.PendingIntent
 import android.app.RemoteInput
+import android.content.Intent
+import android.os.Bundle
+import java.util.concurrent.ConcurrentHashMap
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 
@@ -27,6 +31,19 @@ class MessengerNotificationListener : NotificationListenerService() {
         if (messenger == Messenger.MAX) {
             val actions = notification.actions.orEmpty()
             val remoteInputs = actions.flatMap { it.remoteInputs.orEmpty().toList() }
+            val replyAction = actions.firstOrNull { action ->
+                action.remoteInputs.orEmpty().any { it.allowFreeFormInput }
+            }
+            if (replyAction != null) {
+                val inputs = replyAction.remoteInputs.orEmpty()
+                    .filter { it.allowFreeFormInput }.toTypedArray()
+                if (inputs.isNotEmpty()) {
+                    replyTargets[Messenger.MAX.name + "|" + conversation] =
+                        ReplyTarget(replyAction.actionIntent, inputs)
+                }
+            } else {
+                replyTargets.remove(Messenger.MAX.name + "|" + conversation)
+            }
             NotificationInboxStore.recordReplyDiagnostics(
                 applicationContext,
                 Messenger.MAX.name + "|" + conversation,
@@ -45,5 +62,35 @@ class MessengerNotificationListener : NotificationListenerService() {
             text,
             sbn.postTime
         )
+    }
+    private data class ReplyTarget(
+        val pendingIntent: PendingIntent,
+        val remoteInputs: Array<RemoteInput>
+    )
+
+    companion object {
+        private val replyTargets = ConcurrentHashMap<String, ReplyTarget>()
+
+        fun canReply(chatId: String): Boolean = replyTargets.containsKey(chatId)
+
+        fun sendReply(context: android.content.Context, chatId: String, text: String): Boolean {
+            if (text.isBlank()) return false
+            val target = replyTargets[chatId] ?: return false
+            return try {
+                val fillInIntent = Intent()
+                val results = Bundle()
+                target.remoteInputs.forEach { input ->
+                    results.putCharSequence(input.resultKey, text)
+                }
+                RemoteInput.addResultsToIntent(target.remoteInputs, fillInIntent, results)
+                target.pendingIntent.send(context, 0, fillInIntent)
+                true
+            } catch (_: PendingIntent.CanceledException) {
+                replyTargets.remove(chatId, target)
+                false
+            } catch (_: RuntimeException) {
+                false
+            }
+        }
     }
 }
