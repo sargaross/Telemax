@@ -5,7 +5,7 @@ Telemax — Android-приложение, объединяющее доступ 
 > Telemax — независимый неофициальный проект. Он не связан с Telegram или MAX и не одобрен этими сервисами.
 
 [![Скачать последнюю версию на Android](https://img.shields.io/badge/СКАЧАТЬ_ПОСЛЕДНЮЮ_ВЕРСИЮ-ANDROID-2ea44f?style=for-the-badge&logo=android)](https://github.com/sargaross/Telemax/releases/latest/download/Telemax.apk)
-[![Скачать на iOS](https://img.shields.io/badge/СКАЧАТЬ-НА_iOS-000000?style=for-the-badge&logo=apple)](#ios-версия)
+**iOS:** версия пока не выпущена.
 
 <table>
   <tr>
@@ -19,7 +19,7 @@ Telemax — Android-приложение, объединяющее доступ 
 **Основная рабочая ветка Classic:** `classic`  
 **Android applicationId:** `app.telemax.host`  
 **Версия Android-приложения в Gradle:** `1.0.0` (versionCode `2`)  
-**Последний проверенный коммит Classic:** `ad761976ac36e88df380dbff7f3b74836524957d`.
+**Последний проверенный коммит Classic:** `b6c17d73ecde0cf4568c20fc5c9341a1d74379e0`.
 
 Telemax Classic — Android-оболочка на Kotlin с двумя независимыми экземплярами WebView:
 
