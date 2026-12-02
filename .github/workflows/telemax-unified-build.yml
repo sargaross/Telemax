@@ -53,12 +53,20 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Установка Android SDK Command-line Tools
-        uses: android-actions/setup-android@v3
+      - name: Поиск Android SDK Command-line Tools
+        run: |
+          SDKMANAGER_PATH="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          if [ -z "$SDKMANAGER_PATH" ]; then
+            echo "Не найден sdkmanager в $ANDROID_HOME/cmdline-tools" >&2
+            exit 1
+          fi
+          echo "$(dirname "$SDKMANAGER_PATH")" >> "$GITHUB_PATH"
+          echo "Используется sdkmanager: $SDKMANAGER_PATH"
+          "$SDKMANAGER_PATH" --version
 
       - name: Установка Android SDK, NDK и CMake
         run: |
-          sdkmanager --sdk_root="$ANDROID_HOME" --licenses
+          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses
           sdkmanager --sdk_root="$ANDROID_HOME" \
             "platform-tools" \
             "platforms;android-36" \
