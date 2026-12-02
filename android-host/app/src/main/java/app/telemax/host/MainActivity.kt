@@ -412,6 +412,9 @@ class MainActivity : Activity() {
     private fun createServiceView(service: Service, autoLoad: Boolean = true): WebView {
         return WebView(this).apply {
             setBackgroundColor(pageBackground)
+            // MAX Web login may rely on cross-site cookies during device linking/auth.
+            // Android WebView blocks third-party cookies by default on modern targets.
+            CookieManager.getInstance().setAcceptThirdPartyCookies(this, service == Service.MAX)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.databaseEnabled = true
