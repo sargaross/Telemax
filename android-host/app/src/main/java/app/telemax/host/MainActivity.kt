@@ -76,6 +76,7 @@ class MainActivity : Activity() {
     private var navSuppressedByComposer = false
     private var navSuppressedByMediaViewer = false
     private var navSuppressedByChat = false
+    private var navSuppressedByRecording = false
     private var imeVisible = false
     private var navHideTask: Runnable? = null
     private var navRevealTask: Runnable? = null
@@ -300,9 +301,10 @@ class MainActivity : Activity() {
     }
 
     private fun applyChatBottomInset() {
+        // Keep the WebView viewport flush with the bottom edge. Padding the
+        // whole content frame lifts Telegram's composer and leaves a blank strip.
         if (!::content.isInitialized) return
-        val bottom = if (navSuppressedByChat) systemNavigationInsetBottom else 0
-        if (content.paddingBottom != bottom) content.setPadding(0, 0, 0, bottom)
+        if (content.paddingBottom != 0) content.setPadding(0, 0, 0, 0)
     }
 
     private fun updateSystemNavigationBarForChat(inChat: Boolean) {
@@ -323,7 +325,11 @@ class MainActivity : Activity() {
             View.SYSTEM_UI_FLAG_FULLSCREEN or
                 View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                if (!darkTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                if (navSuppressedByRecording)
+                    (View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
+                else 0 or
+                if (!darkTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                    !navSuppressedByRecording)
                     View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
             )
     }
@@ -824,6 +830,7 @@ class MainActivity : Activity() {
             "mainScrollChanged" -> navBridge.mainScrollChanged(flag)
             "composerActive" -> navBridge.composerActive()
             "composerInactive" -> navBridge.composerInactive()
+            "recordingChanged" -> navBridge.recordingChanged(flag)
             "browsingInteraction" -> navBridge.browsingInteraction()
         }
     }
@@ -843,6 +850,7 @@ class MainActivity : Activity() {
                 mainScrollChanged: function(v) { send('mainScrollChanged', !!v); },
                 composerActive: function() { send('composerActive'); },
                 composerInactive: function() { send('composerInactive'); },
+                recordingChanged: function(v) { send('recordingChanged', !!v); },
                 browsingInteraction: function() { send('browsingInteraction'); }
               };
             })();
@@ -976,9 +984,31 @@ class MainActivity : Activity() {
             }
         }
 
+        fun recordingChanged(recording: Boolean) {
+            runOnUiThread {
+                if (recording) {
+                    navSuppressedByRecording = true
+                    navSuppressedByComposer = true
+                    navRevealTask?.let(uiHandler::removeCallbacks)
+                    navRevealTask = null
+                    navHideTask?.let(uiHandler::removeCallbacks)
+                    navHideTask = null
+                    hideNavBar(immediate = true)
+                    hideStatusBar()
+                } else if (navSuppressedByRecording) {
+                    navSuppressedByRecording = false
+                    hideStatusBar()
+                    if (!navSuppressedByChat && !imeVisible && !navSuppressedByMediaViewer) {
+                        navSuppressedByComposer = false
+                        revealNavBar()
+                    }
+                }
+            }
+        }
+
         fun browsingInteraction() {
             runOnUiThread {
-                if (imeVisible || navSuppressedByMediaViewer) return@runOnUiThread
+                if (imeVisible || navSuppressedByMediaViewer || navSuppressedByRecording) return@runOnUiThread
                 navSuppressedByComposer = false
                 revealNavBar()
             }
@@ -993,7 +1023,13 @@ class MainActivity : Activity() {
               var bridge = window.TelemaxNav;
               var timer = null;
               var recordingPointer = false;
+              var recordingActive = false;
               var browseTimer = null;
+              function setRecording(active) {
+                if (recordingActive === active) return;
+                recordingActive = active;
+                if (bridge) bridge.recordingChanged(active);
+              }
               function isComposer(el) {
                 if (!el || !el.matches) return false;
                 return el.matches('textarea, [contenteditable="true"], [role="textbox"]');
@@ -1034,6 +1070,7 @@ class MainActivity : Activity() {
               }
               function showIfIdle() {
                 if (!recordingPointer && !recordingVisible() && !isComposer(document.activeElement)) {
+                  setRecording(false);
                   bridge && bridge.composerInactive();
                 }
               }
@@ -1059,6 +1096,7 @@ class MainActivity : Activity() {
               document.addEventListener('pointerdown', function(e) {
                 if (isRecordControl(e.target)) {
                   recordingPointer = true;
+                  setRecording(true);
                   if (bridge) bridge.composerActive();
                 }
               }, true);
@@ -1068,21 +1106,29 @@ class MainActivity : Activity() {
                   recordingPointer = false;
                   clearTimeout(timer);
                   timer = setTimeout(function() {
-                    if (recordingVisible()) { if (bridge) bridge.composerActive(); }
-                    else { showIfIdle(); }
+                    if (recordingVisible()) {
+                      setRecording(true);
+                      if (bridge) bridge.composerActive();
+                    } else {
+                      setRecording(false);
+                      showIfIdle();
+                    }
                   }, 450);
                 }, true);
               });
               window.__telemaxResetComposer = function() {
                 recordingPointer = false;
                 clearTimeout(timer);
+                setRecording(false);
                 if (isComposer(document.activeElement) && document.activeElement.blur) document.activeElement.blur();
                 if (bridge) bridge.composerInactive();
               };
               var observer = new MutationObserver(function() {
                 if (recordingVisible()) {
+                  setRecording(true);
                   if (bridge) bridge.composerActive();
                 } else if (!recordingPointer && !isComposer(document.activeElement)) {
+                  setRecording(false);
                   clearTimeout(timer);
                   timer = setTimeout(showIfIdle, 700);
                 }
