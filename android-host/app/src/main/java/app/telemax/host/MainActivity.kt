@@ -687,7 +687,10 @@ class MainActivity : Activity() {
                         if (missingPermissions.isEmpty()) {
                             grantPendingWebPermissions()
                         } else {
-                            confirmWebRuntimePermissions(missingPermissions)
+                            requestPermissions(
+                                missingPermissions.toTypedArray(),
+                                WEB_PERMISSION_REQUEST
+                            )
                         }
                     }
                 }
@@ -749,107 +752,10 @@ class MainActivity : Activity() {
         if (allGranted) {
             grantPendingWebPermissions()
         } else {
-            val deniedPermissions = permissions.indices
-                .filter { index ->
-                    grantResults.getOrNull(index) != PackageManager.PERMISSION_GRANTED
-                }
-                .map { index -> permissions[index] }
-            denyPendingWebPermission()
-
-            val prefs = getSharedPreferences("telemax_classic", MODE_PRIVATE)
-            val permanentlyDenied = deniedPermissions.filter { permission ->
-                prefs.getBoolean("web_permission_requested_$permission", false) &&
-                    !shouldShowRequestPermissionRationale(permission)
-            }
-            if (permanentlyDenied.isNotEmpty()) {
-                showWebPermissionSettingsDialog(permanentlyDenied)
-            }
+            pendingWebPermissionRequest?.deny()
+            pendingWebPermissionRequest = null
+            pendingWebPermissionNames = emptyArray()
         }
-    }
-
-    private fun confirmWebRuntimePermissions(missingPermissions: List<String>) {
-        val prefs = getSharedPreferences("telemax_classic", MODE_PRIVATE)
-        val permanentlyDenied = missingPermissions.filter { permission ->
-            prefs.getBoolean("web_permission_requested_$permission", false) &&
-                !shouldShowRequestPermissionRationale(permission)
-        }
-        if (permanentlyDenied.isNotEmpty()) {
-            showWebPermissionSettingsDialog(permanentlyDenied)
-            return
-        }
-
-        val needsCamera = android.Manifest.permission.CAMERA in missingPermissions
-        val needsMicrophone = android.Manifest.permission.RECORD_AUDIO in missingPermissions
-        val requestedResources = buildList {
-            if (needsCamera) add("камере")
-            if (needsMicrophone) add("микрофону")
-        }.joinToString(" и ")
-
-        AlertDialog.Builder(this)
-            .setTitle("Разрешить доступ к устройствам?")
-            .setMessage(
-                "Для записи голосовых сообщений и видеокружков Telemax нужен доступ к $requestedResources. " +
-                    "После подтверждения Android покажет системный запрос разрешения."
-            )
-            .setPositiveButton("Продолжить") { _, _ ->
-                if (pendingWebPermissionRequest == null) return@setPositiveButton
-                prefs.edit().apply {
-                    missingPermissions.forEach { permission ->
-                        putBoolean("web_permission_requested_$permission", true)
-                    }
-                }.apply()
-                requestPermissions(
-                    missingPermissions.toTypedArray(),
-                    WEB_PERMISSION_REQUEST
-                )
-            }
-            .setNegativeButton("Не сейчас") { _, _ ->
-                denyPendingWebPermission()
-            }
-            .setOnCancelListener {
-                denyPendingWebPermission()
-            }
-            .show()
-    }
-
-    private fun showWebPermissionSettingsDialog(permissions: List<String>) {
-        val needsCamera = android.Manifest.permission.CAMERA in permissions
-        val needsMicrophone = android.Manifest.permission.RECORD_AUDIO in permissions
-        val blockedResources = buildList {
-            if (needsCamera) add("камеры")
-            if (needsMicrophone) add("микрофона")
-        }.joinToString(" и ")
-
-        AlertDialog.Builder(this)
-            .setTitle("Разрешение заблокировано")
-            .setMessage(
-                "Android больше не показывает системный запрос для доступа к $blockedResources. " +
-                    "Разрешите доступ вручную в настройках приложения Telemax."
-            )
-            .setPositiveButton("Открыть настройки") { _, _ ->
-                denyPendingWebPermission()
-                startActivity(
-                    Intent(
-                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.parse("package:$packageName")
-                    )
-                )
-            }
-            .setNegativeButton("Отмена") { _, _ ->
-                denyPendingWebPermission()
-            }
-            .setOnCancelListener {
-                denyPendingWebPermission()
-            }
-            .show()
-    }
-
-    private fun denyPendingWebPermission() {
-        pendingWebPermissionRequest?.let { request ->
-            runCatching { request.deny() }
-        }
-        pendingWebPermissionRequest = null
-        pendingWebPermissionNames = emptyArray()
     }
 
     private fun select(service: Service, animate: Boolean = false) {
