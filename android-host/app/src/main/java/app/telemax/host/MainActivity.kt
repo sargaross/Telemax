@@ -66,6 +66,7 @@ class MainActivity : Activity() {
     private lateinit var telegramView: WebView
     private lateinit var maxView: WebView
     private lateinit var brand: TextView
+    private lateinit var header: LinearLayout
     private lateinit var telegramTab: LinearLayout
     private lateinit var maxTab: LinearLayout
     private lateinit var navBar: LinearLayout
@@ -197,7 +198,7 @@ class MainActivity : Activity() {
         }
         val root = appRoot
 
-        val header = LinearLayout(this).apply {
+        header = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(12), dp(18), dp(12))
             setBackgroundColor(headerColor)
@@ -727,6 +728,7 @@ class MainActivity : Activity() {
         updateTab(telegramTab, service == Service.TELEGRAM)
         updateTab(maxTab, service == Service.MAX)
         brand.contentDescription = "Telemax. Открыта вкладка " + service.title
+        updateBrandForService(service)
         if (animate) {
             target.alpha = 0f
             target.translationY = dp(7).toFloat()
@@ -742,6 +744,25 @@ class MainActivity : Activity() {
         val currentProgress = currentWebView().progress
         progress.progress = currentProgress
         progress.visibility = if (currentProgress in 1..99) View.VISIBLE else View.GONE
+    }
+
+    private fun updateBrandForService(service: Service) {
+        val telegram = service == Service.TELEGRAM
+        val start = if (telegram) Color.rgb(35, 158, 225) else Color.rgb(25, 177, 139)
+        val end = if (telegram) Color.rgb(48, 119, 205) else Color.rgb(13, 139, 116)
+        header.background = GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(
+                if (darkTheme) Color.rgb(15, 29, 45) else Color.rgb(239, 248, 255),
+                if (darkTheme) Color.rgb(13, 39, 43) else Color.rgb(237, 250, 246)
+            )
+        )
+        brand.text = if (telegram) "✈  Telemax" else "✦  Telemax"
+        brand.setTextColor(if (darkTheme) Color.WHITE else end)
+        brand.textSize = 19f
+        brand.letterSpacing = -0.025f
+        brand.typeface = Typeface.create("sans-serif-rounded", Typeface.BOLD)
+        header.setPadding(dp(18), dp(13), dp(18), dp(13))
     }
 
     private fun createNavTab(service: Service): LinearLayout {
@@ -950,21 +971,8 @@ class MainActivity : Activity() {
         }
 
         fun mainScrollChanged(scrolling: Boolean) {
-            runOnUiThread {
-                if (navSuppressedByChat || imeVisible || navSuppressedByComposer ||
-                    navSuppressedByMediaViewer) return@runOnUiThread
-                if (scrolling) {
-                    navHideTask?.let(uiHandler::removeCallbacks)
-                    navHideTask = null
-                    hideNavBar()
-                } else {
-                    navHideTask?.let(uiHandler::removeCallbacks)
-                    navHideTask = Runnable {
-                        navHideTask = null
-                        revealNavBar()
-                    }.also { uiHandler.postDelayed(it, 650) }
-                }
-            }
+            // Keep the native dock and Telegram compose button stable while scrolling.
+            // Scrolling the messenger's chat list must not toggle app-level navigation.
         }
         fun composerActive() {
             runOnUiThread {
@@ -1262,7 +1270,7 @@ class MainActivity : Activity() {
                 if (!button) button = findButton();
                 if (!button) return;
                 var inChat = !!(window.__telemaxIsChatOpen && window.__telemaxIsChatOpen());
-                var hidden = scrolling || inChat || !dockVisible;
+                var hidden = inChat || !dockVisible;
                 button.style.setProperty('opacity', hidden ? '0' : '1', 'important');
                 button.style.setProperty('visibility', hidden ? 'hidden' : 'visible', 'important');
                 button.style.setProperty('pointer-events', hidden ? 'none' : 'auto', 'important');
@@ -1274,13 +1282,8 @@ class MainActivity : Activity() {
                   applyScrollState();
                   return;
                 }
-                scrolling = true;
+                scrolling = false;
                 applyScrollState();
-                clearTimeout(scrollTimer);
-                scrollTimer = setTimeout(function() {
-                  scrolling = false;
-                  applyScrollState();
-                }, 650);
               }, true);
               window.__telemaxSetDockVisible = function(visible) {
                 dockVisible = !!visible;
