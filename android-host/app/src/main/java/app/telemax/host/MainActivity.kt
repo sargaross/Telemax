@@ -231,7 +231,9 @@ class MainActivity : Activity() {
             }
         }
 
-        topLine.addView(brand, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        topLine.addView(brand, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
         header.addView(topLine)
 
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -1242,7 +1244,7 @@ class MainActivity : Activity() {
               window.addEventListener('resize', check, true);
               new MutationObserver(function() {
                 clearTimeout(timer);
-                timer = setTimeout(check, 180);
+                timer = setTimeout(check, 35);
               }).observe(document.documentElement, {
                 subtree:true, childList:true, attributes:true,
                 attributeFilter:['class','style','aria-hidden','data-testid']
@@ -1579,7 +1581,7 @@ class MainActivity : Activity() {
               refresh();
               new MutationObserver(function() {
                 clearTimeout(observerTimer);
-                observerTimer = setTimeout(refresh, 180);
+                observerTimer = setTimeout(refresh, 35);
               }).observe(document.documentElement, {
                 subtree:true, childList:true, attributes:true,
                 attributeFilter:['aria-label','title','class','style','data-testid']
