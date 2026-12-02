@@ -80,6 +80,36 @@ object NotificationInboxStore {
             .apply()
     }
 
+
+    @Synchronized
+    fun addOutgoing(context: Context, chatId: String, body: String, timestamp: Long = System.currentTimeMillis()) {
+        if (body.isBlank()) return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val chats = readArray(prefs.getString(KEY_CHATS, null))
+        val messages = readArray(prefs.getString(KEY_MESSAGES, null))
+        val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(timestamp))
+        for (i in 0 until chats.length()) {
+            val item = chats.optJSONObject(i) ?: continue
+            if (item.optString("id") == chatId) {
+                item.put("preview", body).put("time", time)
+                chats.remove(i)
+                chats.put(item)
+                break
+            }
+        }
+        messages.put(JSONObject()
+            .put("id", chatId + "|out|" + timestamp)
+            .put("chatId", chatId)
+            .put("sender", "Вы")
+            .put("text", body)
+            .put("time", time)
+            .put("outgoing", true)
+            .put("timestamp", timestamp))
+        while (messages.length() > 500) messages.remove(0)
+        prefs.edit().putString(KEY_CHATS, chats.toString())
+            .putString(KEY_MESSAGES, messages.toString()).apply()
+    }
+
     @Synchronized
     fun markRead(context: Context, chatId: String) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -127,7 +157,7 @@ object NotificationInboxStore {
                 sender = item.optString("sender"),
                 text = item.optString("text"),
                 time = item.optString("time"),
-                outgoing = false
+                outgoing = item.optBoolean("outgoing", false)
             ))
         }
         return result.sortedBy { it.first }.map { it.second }
