@@ -41,13 +41,46 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
+      - name: Подготовка постоянной подписи Modern
+        env:
+          TELEMAX_MODERN_KEYSTORE_BASE64: ${{ secrets.TELEMAX_MODERN_KEYSTORE_BASE64 }}
+          TELEMAX_MODERN_SIGNING_STORE_PASSWORD: ${{ secrets.TELEMAX_MODERN_SIGNING_STORE_PASSWORD }}
+        run: |
+          if [ -n "$TELEMAX_MODERN_KEYSTORE_BASE64" ]; then
+            echo "$TELEMAX_MODERN_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/telemax-modern-signing.p12"
+            echo "TELEMAX_MODERN_SIGNING_STORE_FILE=$RUNNER_TEMP/telemax-modern-signing.p12" >> "$GITHUB_ENV"
+            echo "Постоянный ключ подписи Modern найден."
+            keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/telemax-modern-signing.p12" -storepass:env TELEMAX_MODERN_SIGNING_STORE_PASSWORD
+          else
+            echo "Ключ подписи Modern ещё не настроен: debug APK будет собран со стандартной debug-подписью."
+          fi
       - name: Сборка отладочного APK Modern
         working-directory: android-unified
+        env:
+          TELEMAX_MODERN_SIGNING_STORE_PASSWORD: ${{ secrets.TELEMAX_MODERN_SIGNING_STORE_PASSWORD }}
+          TELEMAX_MODERN_SIGNING_KEY_ALIAS: ${{ secrets.TELEMAX_MODERN_SIGNING_KEY_ALIAS }}
+          TELEMAX_MODERN_SIGNING_KEY_PASSWORD: ${{ secrets.TELEMAX_MODERN_SIGNING_KEY_PASSWORD }}
         run: gradle :app:assembleDebug
+      - name: Сборка Release APK Modern
+        if: ${{ secrets.TELEMAX_MODERN_KEYSTORE_BASE64 != '' }}
+        working-directory: android-unified
+        env:
+          TELEMAX_MODERN_SIGNING_STORE_PASSWORD: ${{ secrets.TELEMAX_MODERN_SIGNING_STORE_PASSWORD }}
+          TELEMAX_MODERN_SIGNING_KEY_ALIAS: ${{ secrets.TELEMAX_MODERN_SIGNING_KEY_ALIAS }}
+          TELEMAX_MODERN_SIGNING_KEY_PASSWORD: ${{ secrets.TELEMAX_MODERN_SIGNING_KEY_PASSWORD }}
+        run: gradle :app:assembleRelease
       - name: Загрузка отладочного APK Modern
         uses: actions/upload-artifact@v4
         with:
           name: telemax-modern-android-debug-apk
           path: android-unified/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Загрузка Release APK Modern
+        if: ${{ secrets.TELEMAX_MODERN_KEYSTORE_BASE64 != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: telemax-modern-android-release-apk
+          path: android-unified/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 14
