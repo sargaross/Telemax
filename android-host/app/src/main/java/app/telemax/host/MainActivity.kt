@@ -882,12 +882,12 @@ class MainActivity : Activity() {
             }
             if (service == active) {
                 navSuppressedByMediaViewer = false
-                navSuppressedByChat = false
+                navSuppressedByChat = true
                 navSuppressedByComposer = false
                 requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                updateSystemNavigationBarForChat(false)
+                updateSystemNavigationBarForChat(true)
+                hideNavBar(immediate = true)
                 progress.visibility = View.GONE
-                revealNavBar()
             }
             Toast.makeText(this, "${service.title}: страница перезагружена", Toast.LENGTH_SHORT).show()
         }
