@@ -7,11 +7,14 @@ Telemax — Android-приложение, объединяющее доступ 
 [![Android](https://img.shields.io/badge/ПЛАТФОРМА-ANDROID-2ea44f?style=for-the-badge&logo=android)](https://github.com/sargaross/Telemax/actions/workflows/telemax-build.yml)
 [![Исходный код](https://img.shields.io/badge/ИСХОДНЫЙ_КОД-GITHUB-181717?style=for-the-badge&logo=github)](https://github.com/sargaross/Telemax)
 
+[![Скачать последнюю версию на Android](https://img.shields.io/badge/СКАЧАТЬ_ПОСЛЕДНЮЮ_ВЕРСИЮ-ANDROID-2ea44f?style=for-the-badge&logo=android)](https://github.com/sargaross/Telemax/releases/latest/download/Telemax.apk)
+[![Скачать на iOS](https://img.shields.io/badge/СКАЧАТЬ-НА_iOS-000000?style=for-the-badge&logo=apple)](#ios-версия)
+
 ## Актуальное состояние
 
 **Основная рабочая ветка Classic:** `classic`  
 **Android applicationId:** `app.telemax.host`  
-**Версия Android-приложения в Gradle:** `1.0.1` (versionCode `2`)  
+**Версия Android-приложения в Gradle:** `1.0.0` (versionCode `2`)  
 **Последний зафиксированный исходный код на момент обновления README:** `d2f29d40`.
 
 Telemax Classic — Android-оболочка на Kotlin с двумя независимыми экземплярами WebView:
@@ -82,6 +85,10 @@ Telemax может отображать копии системных уведо
 - не удаляйте приложение и не очищайте его данные.
 
 Удаление приложения, очистка данных или смена ключа подписи может привести к потере сеансов или невозможности установить обновление поверх старой версии. Подробнее: [инструкция Android](android-host/README.md#сохранение-входа-при-обновлении-apk).
+
+### iOS-версия
+
+Кнопка iOS пока является ссылкой-заглушкой: готового iOS-приложения и ссылки на App Store для Telemax сейчас нет. Она будет заменена на ссылку загрузки после публикации iOS-версии.
 
 ## Варианты проекта
 
