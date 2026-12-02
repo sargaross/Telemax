@@ -321,9 +321,8 @@ class MainActivity : Activity() {
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = (
             View.SYSTEM_UI_FLAG_FULLSCREEN or
-                (if (navSuppressedByChat) 0 else
-                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                        View.SYSTEM_UI_FLAG_LAYOUT_STABLE) or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
                 if (!darkTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                     View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
             )
@@ -681,17 +680,16 @@ class MainActivity : Activity() {
         // This avoids a visible flash and repeated WebView resizing on tab changes.
         navRevealTask?.let(uiHandler::removeCallbacks)
         navRevealTask = null
-        navSuppressedByChat = true
+        // Preserve the previous chat inset until the destination reports its
+        // real state; only hide the dock immediately to prevent it flashing.
         navSuppressedByComposer = false
         navSuppressedByMediaViewer = false
-        updateSystemNavigationBarForChat(true)
         hideNavBar(immediate = true)
         if (active == service && telegramView.visibility == View.VISIBLE && maxView.visibility == View.GONE ||
             active == service && maxView.visibility == View.VISIBLE && telegramView.visibility == View.GONE
         ) {
             updateTab(telegramTab, service == Service.TELEGRAM)
             updateTab(maxTab, service == Service.MAX)
-            revealNavBar()
             currentWebView().evaluateJavascript(
                 "window.__telemaxCheckChatView && window.__telemaxCheckChatView(true)", null
             )
