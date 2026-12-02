@@ -46,17 +46,23 @@ class MessengerNotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val source = supportedPackages[sbn.packageName] ?: return
         val original = sbn.notification ?: return
-        if ((original.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
-        if (original.flags and Notification.FLAG_ONGOING_EVENT != 0) return
-
-        // Never mirror a notification explicitly marked as secret.
-        if (original.visibility == Notification.VISIBILITY_SECRET) {
-            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            manager.cancel(sbn.key, MIRROR_NOTIFICATION_ID)
+        if ((original.flags and Notification.FLAG_GROUP_SUMMARY) != 0 ||
+            (original.flags and Notification.FLAG_ONGOING_EVENT) != 0
+        ) {
+            cancelMirroredNotification(sbn)
             return
         }
 
-        val extras = original.extras ?: return
+        // Never mirror a notification explicitly marked as secret.
+        if (original.visibility == Notification.VISIBILITY_SECRET) {
+            cancelMirroredNotification(sbn)
+            return
+        }
+
+        val extras = original.extras ?: run {
+            cancelMirroredNotification(sbn)
+            return
+        }
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)
             ?.toString()?.trim().orEmpty()
         val text = (
@@ -65,12 +71,18 @@ class MessengerNotificationListener : NotificationListenerService() {
                 ?: extras.getCharSequence(Notification.EXTRA_SUB_TEXT)
             )?.toString()?.trim().orEmpty()
 
-        if (title.isBlank() && text.isBlank()) return
+        if (title.isBlank() && text.isBlank()) {
+            cancelMirroredNotification(sbn)
+            return
+        }
 
         createNotificationChannel()
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) return
+        ) {
+            cancelMirroredNotification(sbn)
+            return
+        }
 
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val appName = if (source == SOURCE_TELEGRAM) "Telegram" else "MAX"
@@ -112,9 +124,13 @@ class MessengerNotificationListener : NotificationListenerService() {
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         if (supportedPackages.containsKey(sbn.packageName)) {
-            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            manager.cancel(sbn.key, MIRROR_NOTIFICATION_ID)
+            cancelMirroredNotification(sbn)
         }
+    }
+
+    private fun cancelMirroredNotification(sbn: StatusBarNotification) {
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.cancel(sbn.key, MIRROR_NOTIFICATION_ID)
     }
 
     private fun createNotificationChannel() {
