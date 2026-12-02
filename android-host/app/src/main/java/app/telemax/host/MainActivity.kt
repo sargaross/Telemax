@@ -1787,6 +1787,11 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         uiHandler.removeCallbacksAndMessages(null)
+        pendingFileChooserCallback?.onReceiveValue(null)
+        pendingFileChooserCallback = null
+        pendingWebPermissionRequest?.let { request -> runCatching { request.deny() } }
+        pendingWebPermissionRequest = null
+        pendingWebPermissionNames = emptyArray()
         CookieManager.getInstance().flush()
         navHideTask?.let(uiHandler::removeCallbacks)
         navRevealTask?.let(uiHandler::removeCallbacks)
