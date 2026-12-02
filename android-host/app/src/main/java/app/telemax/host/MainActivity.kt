@@ -271,10 +271,7 @@ class MainActivity : Activity() {
                 insets.systemWindowInsetBottom
             }
             systemNavigationInsetBottom = bottomInset
-            // Keep the WebView at the full available height. Do not add the
-            // Android navigation inset as root padding: the web messenger already
-            // accounts for its bottom safe area, and a second inset leaves a gap
-            // between its composer and Android's navigation controls.
+            applyChatBottomInset()
             navBar.layoutParams = (navBar.layoutParams as FrameLayout.LayoutParams).apply {
                 bottomMargin = dp(9) + bottomInset
             }
@@ -302,10 +299,16 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun applyChatBottomInset() {
+        if (!::content.isInitialized) return
+        val bottom = if (navSuppressedByChat) systemNavigationInsetBottom else 0
+        if (content.paddingBottom != bottom) content.setPadding(0, 0, 0, bottom)
+    }
+
     private fun updateSystemNavigationBarForChat(inChat: Boolean) {
-        // In chats, stop drawing behind Android's navigation area. This lets
-        // Android lay out the WebView above the system controls without adding
-        // a second CSS/WebView safe-area inset. The bar itself stays transparent.
+        // Keep Android's navigation bar transparent while reserving its real
+        // bottom inset in chats. This keeps recording cancel/stop controls clear.
+        applyChatBottomInset()
         window.navigationBarColor = Color.TRANSPARENT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
@@ -674,14 +677,15 @@ class MainActivity : Activity() {
 
     private fun select(service: Service, animate: Boolean = false) {
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        // Reset state from the previous WebView before checking the destination.
-        // Each service retains its own SPA state, so force a fresh chat-state report.
+        // Hold the dock hidden until the destination SPA reports its chat state.
+        // This avoids a visible flash and repeated WebView resizing on tab changes.
         navRevealTask?.let(uiHandler::removeCallbacks)
         navRevealTask = null
-        navSuppressedByChat = false
+        navSuppressedByChat = true
         navSuppressedByComposer = false
         navSuppressedByMediaViewer = false
-        updateSystemNavigationBarForChat(false)
+        updateSystemNavigationBarForChat(true)
+        hideNavBar(immediate = true)
         if (active == service && telegramView.visibility == View.VISIBLE && maxView.visibility == View.GONE ||
             active == service && maxView.visibility == View.VISIBLE && telegramView.visibility == View.GONE
         ) {
@@ -713,8 +717,8 @@ class MainActivity : Activity() {
         } else {
             target.translationY = 0f
         }
-        // Re-check the retained SPA state immediately after switching tabs.
-        revealNavBar()
+        // Re-check the retained SPA state after switching; the bridge will
+        // reveal the dock only if the destination is not inside a chat.
         target.post {
             target.evaluateJavascript("window.__telemaxCheckChatView && window.__telemaxCheckChatView(true)", null)
         }
@@ -914,7 +918,7 @@ class MainActivity : Activity() {
                 if (visible) {
                     navRevealTask?.let(uiHandler::removeCallbacks)
                     navRevealTask = null
-                    hideNavBar()
+                    hideNavBar(immediate = true)
                 } else if (!navSuppressedByMediaViewer && !imeVisible) {
                     // Leaving a chat is authoritative: clear stale composer
                     // suppression left behind by the chat's message editor.
@@ -1227,7 +1231,7 @@ class MainActivity : Activity() {
               lift();
               new MutationObserver(function() {
                 clearTimeout(timer);
-                timer = setTimeout(lift, 120);
+                timer = setTimeout(lift, 240);
               }).observe(document.documentElement, {
                 subtree:true, childList:true, attributes:true,
                 attributeFilter:['aria-label','title','data-testid','class','style']
@@ -1487,7 +1491,7 @@ class MainActivity : Activity() {
                 attributeFilter:['class','style','aria-hidden','aria-label']
               });
               window.addEventListener('resize', check, true);
-              setInterval(check, 800);
+              document.addEventListener('visibilitychange', check, true);
               check();
             })();
         """.trimIndent().replace("__SERVICE_NAME__", service.name)
@@ -1529,12 +1533,21 @@ class MainActivity : Activity() {
         navBar.animate().alpha(1f).translationY(0f).setDuration(180).withLayer().start()
     }
 
-    private fun hideNavBar(preserveWebViewInset: Boolean = false) {
-        if (navHidden || isFinishing) return
+    private fun hideNavBar(preserveWebViewInset: Boolean = false, immediate: Boolean = false) {
+        if (isFinishing) return
         navHidden = true
         currentWebView().evaluateJavascript("window.__telemaxSetDockVisible && window.__telemaxSetDockVisible(false)", null)
         navBar.animate().cancel()
-        navBar.animate().alpha(0f).translationY(dp(18).toFloat()).setDuration(180).withLayer()
+        if (immediate) {
+            navBar.alpha = 0f
+            navBar.translationY = 0f
+            navBar.visibility = View.GONE
+            navBar.layoutParams = navBar.layoutParams.apply { height = 0 }
+            if (!preserveWebViewInset) updateWebViewBottomInset(0)
+            return
+        }
+        if (navBar.visibility != View.VISIBLE) return
+        navBar.animate().alpha(0f).translationY(dp(18).toFloat()).setDuration(160).withLayer()
             .withEndAction {
                 if (navHidden) {
                     navBar.visibility = View.GONE
