@@ -19,7 +19,7 @@ Telemax — Android-приложение, объединяющее доступ 
 **Основная рабочая ветка Classic:** `classic`  
 **Android applicationId:** `app.telemax.host`  
 **Версия Android-приложения в Gradle:** `1.0.0` (versionCode `2`)  
-**Последний зафиксированный исходный код на момент обновления README:** `d2f29d40`.
+**Последний проверенный коммит Classic:** `ad761976ac36e88df380dbff7f3b74836524957d`.
 
 Telemax Classic — Android-оболочка на Kotlin с двумя независимыми экземплярами WebView:
 
