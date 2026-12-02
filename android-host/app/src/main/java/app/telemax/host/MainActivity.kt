@@ -312,14 +312,28 @@ class MainActivity : Activity() {
     }
 
     private fun updateSystemNavigationBarForChat(inChat: Boolean) {
-        // Keep Android's navigation bar transparent while reserving its real
-        // bottom inset in chats. This keeps recording cancel/stop controls clear.
+        // In chats, keep the WebView above Android's system navigation controls
+        // so the message composer is not covered by the transparent edge-to-edge area.
         applyChatBottomInset()
-        window.navigationBarColor = Color.TRANSPARENT
+        window.navigationBarColor = if (inChat) {
+            if (darkTheme) Color.rgb(18, 27, 40) else Color.rgb(248, 250, 253)
+        } else Color.TRANSPARENT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
         }
-        hideStatusBar()
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                (if (!inChat) View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION else 0) or
+                (if (!darkTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                    View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
+        )
+        if (::navBar.isInitialized) {
+            navBar.layoutParams = (navBar.layoutParams as FrameLayout.LayoutParams).apply {
+                bottomMargin = dp(9) + if (inChat) 0 else systemNavigationInsetBottom
+            }
+        }
     }
 
     private fun hideStatusBar() {
@@ -692,6 +706,7 @@ class MainActivity : Activity() {
 
     private fun select(service: Service, animate: Boolean = false) {
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        updateBrandForService(service)
         // Hold the dock hidden until the destination SPA reports its chat state.
         // This avoids a visible flash and repeated WebView resizing on tab changes.
         navRevealTask?.let(uiHandler::removeCallbacks)
@@ -748,8 +763,7 @@ class MainActivity : Activity() {
 
     private fun updateBrandForService(service: Service) {
         val telegram = service == Service.TELEGRAM
-        val start = if (telegram) Color.rgb(35, 158, 225) else Color.rgb(25, 177, 139)
-        val end = if (telegram) Color.rgb(48, 119, 205) else Color.rgb(13, 139, 116)
+        val end = if (telegram) Color.rgb(35, 143, 211) else Color.rgb(15, 151, 119)
         header.background = GradientDrawable(
             GradientDrawable.Orientation.LEFT_RIGHT,
             intArrayOf(
