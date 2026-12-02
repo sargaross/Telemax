@@ -653,7 +653,12 @@ class MainActivity : Activity() {
                     runOnUiThread {
                         // Camera and microphone are granted only to the exact official
                         // WebView origin, never to arbitrary subdomains or MAX auth redirects.
-                        val originAllowed = request.origin.toString() == service.bridgeOrigin
+                        val requestOrigin = request.origin
+                        val expectedOrigin = Uri.parse(service.bridgeOrigin)
+                        val originAllowed =
+                            requestOrigin.scheme.equals("https", ignoreCase = true) &&
+                                requestOrigin.host.equals(expectedOrigin.host, ignoreCase = true) &&
+                                (requestOrigin.port == -1 || requestOrigin.port == 443)
                         if (!originAllowed) {
                             request.deny()
                             return@runOnUiThread
